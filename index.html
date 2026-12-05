@@ -1,0 +1,1826 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>词汇大航海 · Word Voyage</title>
+<style>
+:root{
+  --sea:#EDF3F0; --panel:#FFFDF6; --primary:#2F5D50; --route:#C8442F;
+  --sand:#D9C9A3; --contour:#A9C6B8; --ink:#22382F; --second:#5C7268;
+  --cn-ink:#43564C; --foot:#8AA396;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--sea); color:var(--ink);
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",system-ui,-apple-system,sans-serif;
+  font-size:16px; line-height:1.55; min-height:100vh;
+}
+.wrap{max-width:680px; margin:0 auto; padding:18px 16px 40px;}
+.screen{display:none;}
+.screen.active{display:block; animation:fadein .25s ease;}
+@keyframes fadein{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
+h1{font-size:32px; margin:10px 0 2px; letter-spacing:.5px;}
+h2{font-size:22px; margin:6px 0 10px;}
+.sub{color:var(--second); font-size:15px;}
+.en{font-family:Georgia,"Times New Roman",serif;}
+.card{
+  background:var(--panel); border:1.5px solid var(--contour); border-radius:18px;
+  padding:20px; margin:14px 0; box-shadow:0 4px 14px rgba(34,56,47,.08);
+}
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  min-height:52px; padding:12px 26px; border-radius:999px; border:2px solid var(--primary);
+  background:var(--primary); color:#fff; font-size:17px; font-weight:700; cursor:pointer;
+  font-family:inherit; text-decoration:none; user-select:none;
+}
+.btn:active{transform:scale(.98);}
+.btn.ghost{background:transparent; color:var(--primary);}
+.btn.route{background:var(--route); border-color:var(--route);}
+.btn:disabled{opacity:.45; cursor:default;}
+.btnrow{display:flex; gap:12px; flex-wrap:wrap; margin-top:16px;}
+.btnrow .btn{flex:1 1 140px;}
+.stars{color:var(--route); font-weight:700; letter-spacing:2px;}
+.topbar{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px;}
+.topbar .ttl{font-weight:700; font-size:17px;}
+.linkbtn{background:none; border:none; color:var(--primary); font-size:15px; font-weight:700; cursor:pointer; min-height:44px; padding:6px 8px; font-family:inherit;}
+.hud{
+  display:flex; gap:6px; align-items:center; flex-wrap:wrap;
+  background:var(--panel); border:1.5px solid var(--contour); border-radius:999px;
+  padding:7px 16px; font-size:14.5px; margin:0 0 10px;
+}
+.hud b{color:var(--route);}
+.flame{opacity:.45; font-weight:700;}
+.flame.lit{opacity:1; color:var(--route);}
+.progressline{color:var(--second); font-size:15px; margin:4px 0 10px;}
+.progressline b{color:var(--route);}
+.mapbox{background:radial-gradient(ellipse at 30% 80%, rgba(255,255,255,.55), rgba(255,255,255,0) 55%), var(--sea);
+  border:1.5px solid var(--contour); border-radius:18px; padding:6px;}
+svg.map{width:100%; height:auto; display:block;}
+.isle{cursor:pointer;}
+.isle .lbl{font-weight:700; fill:var(--ink); pointer-events:none;}
+.isle .num{fill:#fff; font-weight:700; pointer-events:none;}
+.isle.next .halo{animation:pulse 1.6s ease-in-out infinite; transform-box:fill-box; transform-origin:center;}
+@keyframes pulse{0%,100%{opacity:.25; transform:scale(1);} 50%{opacity:.7; transform:scale(1.07);}}
+.legend{color:var(--second); font-size:13.5px; margin-top:8px;}
+.wordcard{text-align:center; padding:26px 20px;}
+.wordblob{margin:0 auto 6px; display:block;}
+.bigword{font-size:38px; font-weight:800; margin:2px 0;}
+.ipa{font-size:19px; color:var(--cn-ink);}
+.pos{display:inline-block; margin-top:6px; padding:2px 14px; border-radius:999px; background:var(--sea); border:1px solid var(--contour); font-size:14px; color:var(--second);}
+.defn{margin-top:14px; font-size:16px;}
+.defn .cn{color:var(--cn-ink); font-size:15px;}
+.playbtn{
+  display:inline-flex; align-items:center; gap:8px; min-height:52px; padding:10px 24px; margin-top:14px;
+  border-radius:999px; border:2px solid var(--sand); background:#fff; color:var(--ink);
+  font-size:16px; font-weight:700; cursor:pointer; font-family:inherit;
+}
+.playbtn.big{font-size:19px; padding:16px 34px;}
+.qhead{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:4px;}
+.qchip{display:inline-block; padding:3px 14px; border-radius:999px; color:#fff; font-size:14px; font-weight:700;}
+.prompt{font-size:19px;}
+.prompt .cn{color:var(--cn-ink); font-size:16.5px;}
+.prompt .ask{margin-top:10px; font-weight:700;}
+.opts{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:16px;}
+@media (max-width:430px){ .opts{grid-template-columns:1fr;} }
+.opt{
+  min-height:56px; padding:14px 16px; border-radius:14px; border:2px solid var(--contour);
+  background:#fff; color:var(--ink); font-size:16.5px; font-weight:600; cursor:pointer;
+  font-family:inherit; text-align:left; line-height:1.4; word-break:break-word;
+}
+.opt:active{transform:scale(.99);}
+.opt.right{border-color:var(--primary); background:#E4EFE7;}
+.opt.wrong{border-color:var(--route); background:#F9E8E4; opacity:.75;}
+.opt:disabled{cursor:default;}
+.feedback{margin-top:16px; display:none;}
+.feedback.show{display:block; animation:fadein .25s ease;}
+.okbar{background:#E4EFE7; border:1.5px solid var(--primary); border-radius:14px; padding:14px 16px; font-weight:700;}
+.cluebox{background:#FBF3DF; border:1.5px solid var(--sand); border-radius:14px; padding:16px;}
+.cluebox .ct{font-weight:800; margin-bottom:6px;}
+.cluebox .cx{font-size:16.5px;}
+.scaffold{margin-top:10px; font-size:17px; letter-spacing:1px;}
+.storybox{background:var(--panel); border:1.5px solid var(--contour); border-radius:14px; padding:16px; font-size:16.5px; line-height:1.7;}
+.storybox b, .storytext b{color:var(--route);}
+.fillblank{display:inline-block; min-width:74px; border-bottom:3px solid var(--route); text-align:center; color:var(--route); font-weight:800;}
+.bigstars{font-size:40px; color:var(--route); letter-spacing:6px; text-align:center; margin:8px 0;}
+.bigstars .off{color:var(--contour);}
+.center{text-align:center;}
+.chips{display:flex; flex-wrap:wrap; gap:8px; margin:12px 0;}
+.chip{padding:7px 14px; border-radius:999px; font-size:15px; font-weight:700; border:1.5px solid var(--contour);}
+.chip .ck{color:var(--route);}
+.storytext{font-size:16.5px; line-height:1.75;}
+.rules li{margin:7px 0;}
+.footer-note{color:var(--foot); font-size:13px; text-align:center; margin-top:26px;}
+/* ---- production questions ---- */
+.prodrow{display:flex; gap:10px; margin-top:16px;}
+.typeinput{
+  flex:1; min-width:0; min-height:52px; padding:10px 14px; font-size:18px;
+  border:2px solid var(--contour); border-radius:12px; font-family:inherit;
+  background:#fff; color:var(--ink);
+}
+.typeinput.wrong{border-color:var(--route); background:#F9E8E4;}
+.azone{
+  min-height:56px; border:2px dashed var(--sand); border-radius:12px; margin-top:16px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:24px; font-weight:800; letter-spacing:3px; background:#fff; padding:8px; text-align:center;
+}
+.tiles{display:flex; flex-wrap:wrap; gap:9px; margin-top:14px; justify-content:center;}
+.tile{
+  width:48px; height:52px; font-size:21px; font-weight:800; border-radius:12px;
+  border:2px solid var(--contour); background:#fff; cursor:pointer; font-family:inherit; color:var(--ink);
+}
+.tile.used{opacity:.3;}
+/* ---- matching mode ---- */
+.matchcols{display:grid; grid-template-columns:108px 1fr; gap:10px; margin-top:12px;}
+.mcol{display:flex; flex-direction:column; gap:9px;}
+.mcard{
+  min-height:48px; padding:10px 12px; border-radius:12px; border:2px solid var(--contour);
+  background:#fff; color:var(--ink); font-size:15px; font-weight:600; cursor:pointer;
+  font-family:inherit; text-align:left; line-height:1.35; word-break:break-word;
+}
+.mcard.md{font-weight:500; font-size:14px;}
+.mcard.sel{border-color:var(--route); background:#F9E8E4;}
+.mcard.locked{border-color:var(--primary); background:#E4EFE7; opacity:.85; cursor:default;}
+.mcard.shake{animation:shake .4s ease;}
+@keyframes shake{0%,100%{transform:none;} 25%{transform:translateX(-5px);} 75%{transform:translateX(5px);}}
+/* ---- badges ---- */
+.badges{display:grid; grid-template-columns:repeat(4,1fr); gap:10px;}
+@media (max-width:430px){ .badges{grid-template-columns:repeat(2,1fr);} }
+.badge{text-align:center; padding:10px 6px; border:1.5px solid var(--sand); border-radius:14px; background:#FFF9EA;}
+.badge.locked{opacity:.45; filter:grayscale(1); background:#F1EFE9;}
+.badge .bicon{font-size:26px;}
+.badge .bname{font-weight:800; font-size:14.5px; margin-top:2px;}
+.badge .bcond{font-size:12px; color:var(--second); margin-top:2px; line-height:1.35;}
+/* ---- certificate ---- */
+.cert{border:3px double var(--sand); background:linear-gradient(180deg,#FFFDF6,#FBF3DF); text-align:center;}
+.cert-title{font-size:24px; font-weight:800; letter-spacing:2px;}
+.cert-name{font-size:30px; font-weight:800; color:var(--primary); margin:8px 0 2px;}
+.cert-line{margin-top:6px; font-size:15.5px;}
+.cert-badges{margin-top:10px; display:flex; flex-wrap:wrap; gap:6px; justify-content:center;}
+.certbadge{padding:5px 12px; border-radius:999px; background:#fff; border:1.5px solid var(--sand); font-size:13.5px; font-weight:700;}
+.cert-edit{display:flex; gap:10px; margin-top:16px;}
+/* ---- v2: feedback icons/animation, rank bar, streak strip, badge silhouettes ---- */
+.opt.right{animation:pop .28s ease;}
+.opt.wrong{animation:shake .3s ease;}
+.opt.right::after{content:" ✓"; font-weight:800;}
+.opt.wrong::after{content:" ✗"; font-weight:800;}
+@keyframes pop{0%{transform:scale(1);} 40%{transform:scale(1.045);} 100%{transform:scale(1);}}
+.rankbar{height:12px; border-radius:999px; background:#E7EFEA; border:1.5px solid var(--contour); overflow:hidden;}
+.rankbar > div{height:100%; background:var(--route); border-radius:999px;}
+.daystrip{display:flex; gap:6px; margin:10px 0 4px;}
+.daycell{flex:1; text-align:center; padding:7px 0; border-radius:10px; border:1.5px solid var(--contour); font-size:13px; background:#fff; line-height:1.35;}
+.daycell.on{background:#E4EFE7; border-color:var(--primary); font-weight:700;}
+.daycell.today{outline:2px solid var(--route); outline-offset:-2px;}
+.badge .bsil{filter:brightness(0); opacity:.35; display:inline-block;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <section id="screen-start" class="screen">
+    <div class="center" style="padding-top:22px;">
+      <div style="font-size:44px;">🧭</div>
+      <h1>词汇大航海</h1>
+      <div class="en" style="font-size:19px; color:var(--second);">Word Voyage · 闯关地图</div>
+      <p class="sub">十座岛，十个词，一个完整的故事。<br>点一座岛登岛挑战，答对前进，答错——漂流瓶会捎来线索。</p>
+    </div>
+    <div class="card">
+      <h2>📜 玩法说明</h2>
+      <ul class="rules" style="margin:6px 0; padding-left:22px;">
+        <li>每座岛是一关：先听发音，再挑战<b>五道题</b>——意思、搭配、词形、拼写，全考一遍。</li>
+        <li>题型多多：看定义选词、听音选义、拼写打字、字母拼图、听写、例句填空、词形选择、选反义词……</li>
+        <li>答错了，漂流瓶会捎来线索；打开线索 <b>−5 里程</b>。星级规则：不用线索过关 <span class="stars">★★★</span>；用了线索过关 <span class="stars">★★</span>。</li>
+        <li>里程积分：答对 <b>+10</b>、第一次就答对再 <b>+5</b>；连对每满 3 题，顺风奖励 <b>+5</b> 🔥。答错一次，连对清零。</li>
+        <li>攒里程升段位：见习水手 → 水手 → 大副 → 船长 → 传奇船长；还有八枚徽章等你点亮。</li>
+        <li>地图上还有「配对大挑战」：十个词和释义连连看，配对 +2 里程，全对再 +10。</li>
+        <li>十关全过，先闯「风暴海域」大混考：15 道题把十个词打乱一起考，首答对 11 道以上，才解锁故事 Boss 关——把五个词填回玛雅和池塘的故事里；通关后领取你的专属证书！</li>
+        <li>「混合驿站」：第 3、6、9 关之后各有一座驿站，8 道题把学过的词打乱混考——位置不再给提示，全靠真本事。可以反复挑战，刷新最佳成绩。</li>
+        <li>「错题本」：答错的词会自动记进错题本，首页点「今日重练」专练错词；连续答对两次，它就毕业离开错题本啦。</li>
+        <li>「连续航行」：每天来答题就会记上一笔，连续天数越攒越长；漏了一天，可以用 30 里程补签一次。</li>
+        <li>「随机宝箱」：每天答对满 10 题，海面会漂来一个宝箱，打开有 10–30 里程惊喜！</li>
+        <li>进度会自动保存在这台设备上，下次打开可以接着玩。</li>
+      </ul>
+      <div class="btnrow">
+        <button class="btn" id="btn-start-main">开始航行 →</button>
+        <button class="btn ghost" id="btn-start-reset" style="display:none;">从头开始</button>
+      </div>
+      <p class="sub" id="start-progress-note" style="display:none; margin-top:10px;"></p>
+    </div>
+    <div id="start-extras"></div>
+    <p class="footer-note">词汇大航海 · Word Voyage — 核心词汇十词</p>
+  </section>
+
+  <section id="screen-map" class="screen">
+    <div class="topbar">
+      <span class="ttl">🗺️ 航海图 · 闯关地图</span>
+      <button class="linkbtn" id="btn-map-home">⌂ 首页</button>
+    </div>
+    <div class="hud" data-hud></div>
+    <p class="progressline" id="map-progress"></p>
+    <div id="map-extras"></div>
+    <div class="mapbox"><svg class="map" id="mapsvg" viewBox="0 0 1280 720" role="img" aria-label="闯关地图"></svg></div>
+    <p class="legend">- - - 航线 = 闯关顺序 · 点一座岛，进入它的关卡 · 已过关的岛会变深并打上 ✓</p>
+    <div id="map-match-area"></div>
+    <div class="card" id="badge-shelf"></div>
+    <div id="map-stations"></div>
+    <div id="map-boss-area"></div>
+  </section>
+
+  <section id="screen-gate" class="screen">
+    <div class="topbar">
+      <span class="ttl" id="gate-title"></span>
+      <button class="linkbtn" data-goto="map">🗺️ 回地图</button>
+    </div>
+    <div class="hud" data-hud></div>
+    <div class="card wordcard" id="gate-card"></div>
+    <div class="card" id="gate-info"></div>
+    <div class="btnrow">
+      <button class="btn" id="btn-gate-start">开始挑战 →</button>
+      <button class="btn ghost" data-goto="map">回地图</button>
+    </div>
+  </section>
+
+  <section id="screen-question" class="screen">
+    <div class="topbar">
+      <span class="ttl" id="q-title"></span>
+      <button class="linkbtn" data-goto="map">🗺️ 回地图</button>
+    </div>
+    <div class="hud" data-hud></div>
+    <div class="card">
+      <div class="qhead"><span class="qchip" id="q-chip"></span><span class="sub" id="q-progress"></span></div>
+      <div class="prompt" id="q-prompt"></div>
+      <div class="opts" id="q-opts"></div>
+      <div id="q-prod"></div>
+      <div class="feedback" id="q-feedback"></div>
+    </div>
+  </section>
+
+  <section id="screen-clear" class="screen">
+    <div class="hud" data-hud></div>
+    <div class="card center" id="clear-card"></div>
+    <div class="btnrow">
+      <button class="btn" id="btn-clear-next"></button>
+      <button class="btn ghost" data-goto="map">回地图</button>
+    </div>
+  </section>
+
+  <section id="screen-boss" class="screen">
+    <div class="topbar">
+      <span class="ttl">📖 故事 Boss 关</span>
+      <button class="linkbtn" data-goto="map">🗺️ 回地图</button>
+    </div>
+    <div class="hud" data-hud></div>
+    <div class="card">
+      <div class="qhead"><span class="qchip" style="background:var(--route);">故事填空</span><span class="sub" id="boss-progress"></span></div>
+      <p class="sub">玛雅和池塘的故事被海风吹掉了五个词。把它们一个一个填回去！</p>
+      <div class="prompt" id="boss-sentence" style="margin-top:8px;"></div>
+      <div class="opts" id="boss-opts"></div>
+      <div class="feedback" id="boss-feedback"></div>
+    </div>
+  </section>
+
+  <section id="screen-match" class="screen">
+    <div class="topbar">
+      <span class="ttl">🧩 配对大挑战</span>
+      <button class="linkbtn" data-goto="map">🗺️ 回地图</button>
+    </div>
+    <div class="hud" data-hud></div>
+    <div class="card">
+      <div class="qhead"><span class="qchip" style="background:var(--primary);">词 ↔ 释义</span><span class="sub" id="match-progress"></span><span class="sub">⏱ <span id="match-time">0:00</span></span></div>
+      <p class="sub">先点一个词，再点它的英文释义。配对成功 +2 里程，全部配对再 +10！</p>
+      <div class="matchcols"><div class="mcol" id="match-words"></div><div class="mcol" id="match-defs"></div></div>
+      <div class="feedback" id="match-feedback"></div>
+    </div>
+  </section>
+
+  <section id="screen-victory" class="screen">
+    <div class="card cert">
+      <div id="cert-body"></div>
+      <div class="cert-edit">
+        <input class="typeinput" id="cert-name" type="text" placeholder="船员姓名（选填）" maxlength="16" autocomplete="off">
+        <button class="btn" id="cert-save">生成证书</button>
+      </div>
+    </div>
+    <div class="card center">
+      <div style="font-size:40px;">🏆</div>
+      <h2 style="margin-bottom:2px;">全部通关！· Voyage Complete</h2>
+      <p class="sub">十座岛，十个词，一个完整的故事。</p>
+      <div class="bigstars" id="victory-stars"></div>
+      <p id="victory-score" style="font-weight:700;"></p>
+      <div class="chips" id="victory-chips" style="justify-content:center;"></div>
+    </div>
+    <div class="card">
+      <div style="font-weight:800; margin-bottom:8px;">航海日志 · 完整的故事</div>
+      <div class="storytext" id="victory-story"></div>
+    </div>
+    <div class="btnrow">
+      <button class="btn route" id="btn-again">再玩一次 · 重新出航</button>
+      <button class="btn ghost" data-goto="map">回地图</button>
+    </div>
+  </section>
+
+  <section id="screen-quiz" class="screen">
+    <div class="topbar">
+      <span class="ttl" id="qz-title"></span>
+      <button class="linkbtn" data-goto="map">🗺️ 回地图</button>
+    </div>
+    <div class="hud" data-hud></div>
+    <div class="card" id="qz-card">
+      <div class="qhead"><span class="qchip" id="qz-chip"></span><span class="sub" id="qz-progress"></span></div>
+      <div class="prompt" id="qz-prompt"></div>
+      <div class="opts" id="qz-opts"></div>
+      <div id="qz-prod"></div>
+      <div class="feedback" id="qz-feedback"></div>
+    </div>
+    <div id="qz-result"></div>
+  </section>
+
+</div>
+<script>
+"use strict";
+const DATA = {"levels": [{"k": 1, "word": "apathetic", "pos": "adj", "ipa": "/ˌæpəˈθetɪk/", "den": "showing no enthusiasm or concern for something", "dcn": "对某事漠不关心、毫不热忱。", "land": "#C7DCE9", "deep": "#9FB0BA", "accent": "#A84E5F", "types": ["A", "D"], "typeNames": ["看定义选词", "例句填空"], "questions": [{"type": "A", "typeName": "看定义选词", "prompt": {"kind": "text", "lines": ["showing no enthusiasm or concern for something", "对某事漠不关心、毫不热忱。"], "ask": "这个释义，是哪个词？"}, "options": [{"text": "conservation", "correct": false}, {"text": "apathetic", "correct": true}, {"text": "resources", "correct": false}, {"text": "inspire", "correct": false}]}, {"type": "D", "typeName": "例句填空", "prompt": {"kind": "text", "lines": ["People must stop being ＿＿＿＿＿＿ about the environment."], "ask": "空格里应该填哪个词？"}, "options": [{"text": "inspire", "correct": false}, {"text": "conservation", "correct": false}, {"text": "resources", "correct": false}, {"text": "apathetic", "correct": true}]}], "hints": ["释义的中文里藏着四个关键的字——「漠不关心」。", "故事的第一句就是近亲：most students were ＿＿＿ about the environment."], "slot": [748, 96, 236, 92], "waypoint": [754, 152], "q3": {"kind": "spell", "typeName": "拼写挑战", "prompt": {"kind": "spell"}, "answer": "apathetic", "hint": "首字母是 a，一共 9 个字母。故事第一句就是它：most students were ______ about the environment."}, "q4": {"kind": "collMCQ", "typeName": "搭配选择", "prompt": {"kind": "text", "lines": ["Which collocation goes with “apathetic”?", "哪个搭配属于这个词？"], "ask": ""}, "options": [{"text": "an apathetic response", "correct": true}, {"text": "natural resources", "correct": false}, {"text": "boost motivation", "correct": false}, {"text": "make a sacrifice", "correct": false}], "hint": "先排除带其他关卡词的搭配；它自己的搭配里有 be ______ about / towards something。"}, "q5": {"kind": "formMCQ", "typeName": "词形选择", "prompt": {"kind": "form", "pre": "People must stop being ", "post": " about the environment.", "cn": "人们必须不再对环境漠不关心。"}, "options": [{"text": "apathetic", "correct": true}, {"text": "apathy", "correct": false}, {"text": "apathetically", "correct": false}, {"text": "inspiration", "correct": false}], "hint": "stop being ______ about the environment——being 后面要跟形容词。"}}, {"k": 2, "word": "inspire", "pos": "v", "ipa": "/ɪnˈspaɪr/", "den": "to make someone feel that they want to do something and can do it", "dcn": "激励；鼓舞；启发。", "land": "#C9DDC0", "deep": "#A0B099", "accent": "#B4653F", "types": ["B", "A"], "typeNames": ["听音选义", "看定义选词"], "questions": [{"type": "B", "typeName": "听音选义", "prompt": {"kind": "audio", "lines": ["点喇叭听发音——你听到的词，是什么意思？"], "ask": ""}, "options": [{"text": "to notice or understand something in a particular way", "correct": false}, {"text": "to make someone feel that they want to do something and can do it", "correct": true}, {"text": "the ability to do, experience, or hold something", "correct": false}, {"text": "the protection of something, especially nature", "correct": false}]}, {"type": "A", "typeName": "看定义选词", "prompt": {"kind": "text", "lines": ["to make someone feel that they want to do something and can do it", "激励；鼓舞；启发。"], "ask": "这个释义，是哪个词？"}, "options": [{"text": "perceive", "correct": false}, {"text": "capacity", "correct": false}, {"text": "inspire", "correct": true}, {"text": "fatigue", "correct": false}]}], "hints": ["这个词首字母是 i。故事里，Maya decided to ＿＿＿ them.", "它的中文释义是——激励；鼓舞；启发。"], "slot": [990, 205, 190, 160], "waypoint": [1000, 272], "q3": {"kind": "tiles", "typeName": "字母拼图", "prompt": {"kind": "tiles"}, "answer": "inspire", "distractors": ["o", "t"], "hint": "首字母是 i、尾字母是 e，一共 7 个字母。故事里：Maya decided to ______ them."}, "q4": {"kind": "collFrame", "typeName": "搭配完成", "prompt": {"kind": "frame", "pre": "", "post": " confidence / hope"}, "options": [{"text": "inspire", "correct": true}, {"text": "perceive", "correct": false}, {"text": "capacity", "correct": false}, {"text": "passion", "correct": false}], "hint": "这个搭配的意思是「激起信心／希望」——本关的词就是答案。"}, "q5": {"kind": "formMCQ", "typeName": "词形选择", "prompt": {"kind": "form", "pre": "Her speech ", "post": " us to take action on climate change.", "cn": "她的演讲激励我们为应对气候变化采取行动。"}, "options": [{"text": "inspired", "correct": true}, {"text": "inspiration", "correct": false}, {"text": "inspiring", "correct": false}, {"text": "inspire", "correct": false}], "hint": "Her speech ______ us to take action——主语 speech 是单数，事情发生在过去，需要过去式。"}}, {"k": 3, "word": "motivation", "pos": "n", "ipa": "/ˌmoʊtəˈveɪʃən/", "den": "the reason or enthusiasm for doing something", "dcn": "做某事的动机；积极性；干劲。", "land": "#E6C8B4", "deep": "#B8A090", "accent": "#2F6E6A", "types": ["C", "D"], "typeNames": ["搭配选择", "例句填空"], "questions": [{"type": "C", "typeName": "搭配选择", "prompt": {"kind": "text", "lines": ["Which collocation goes with “motivation”?", "哪个搭配属于这个词？"], "ask": ""}, "options": [{"text": "natural resources", "correct": false}, {"text": "boost motivation", "correct": true}, {"text": "suffer from fatigue", "correct": false}, {"text": "make a sacrifice", "correct": false}]}, {"type": "D", "typeName": "例句填空", "prompt": {"kind": "text", "lines": ["Lack of sleep can reduce students' ＿＿＿＿＿＿ to learn."], "ask": "空格里应该填哪个词？"}, "options": [{"text": "motivation", "correct": true}, {"text": "passion", "correct": false}, {"text": "capacity", "correct": false}, {"text": "perceive", "correct": false}]}], "hints": ["想想它的例句：Lack of sleep can reduce students’ ＿＿＿ to learn. 能跟它搭在一起的，就在题里。", "故事里有原句：The students’ ＿＿＿ grew."], "slot": [985, 375, 200, 120], "waypoint": [992, 442], "q3": {"kind": "dict", "typeName": "听写挑战", "prompt": {"kind": "dict"}, "answer": "motivation", "hint": "它的中文意思是：做某事的动机；积极性；干劲。首字母是 m，一共 10 个字母。"}, "q4": {"kind": "collType", "typeName": "搭配打字", "prompt": {"kind": "frame", "pre": "boost ", "post": ""}, "answer": "motivation", "hint": "boost 的意思是「增强、提升」——增强的正是本关的词（首字母 m）。"}, "q5": {"kind": "formMCQ", "typeName": "词形选择", "prompt": {"kind": "form", "pre": "Lack of sleep can reduce students' ", "post": " to learn.", "cn": "睡眠不足会降低学生学习的积极性。"}, "options": [{"text": "motivation", "correct": true}, {"text": "motivate", "correct": false}, {"text": "motivated", "correct": false}, {"text": "motivational", "correct": false}], "hint": "students' ______ to learn——所有格 students' 后面要跟名词。"}}, {"k": 4, "word": "perceive", "pos": "v", "ipa": "/pərˈsiːv/", "den": "to notice or understand something in a particular way", "dcn": "察觉；理解；认为。", "land": "#C2CFDE", "deep": "#9BA5B1", "accent": "#B07C2E", "types": ["A", "E"], "typeNames": ["看定义选词", "选同义词"], "questions": [{"type": "A", "typeName": "看定义选词", "prompt": {"kind": "text", "lines": ["to notice or understand something in a particular way", "察觉；理解；认为。"], "ask": "这个释义，是哪个词？"}, "options": [{"text": "motivation", "correct": false}, {"text": "perceive", "correct": true}, {"text": "sacrifice", "correct": false}, {"text": "conservation", "correct": false}]}, {"type": "E", "typeName": "选同义词", "prompt": {"kind": "text", "lines": ["perceive  /pərˈsiːv/", "选出它的同义词："], "ask": ""}, "options": [{"text": "notice", "correct": true}, {"text": "enthusiasm", "correct": false}, {"text": "assets", "correct": false}, {"text": "protection", "correct": false}]}], "hints": ["它的中文释义是——察觉；理解；认为。", "它的同义词首字母是 n——表示「注意到」的那个词。"], "slot": [895, 500, 225, 100], "waypoint": [902, 522], "q3": {"kind": "clozeType", "typeName": "例句填空 · 打字", "prompt": {"kind": "cloze", "pre": "Many people ", "post": " conservation as someone else's job.", "cn": "许多人认为环境保护是别人的事。"}, "answer": "perceive", "hint": "空格里的词，意思是：to notice or understand something in a particular way（察觉；理解；认为。）"}, "q4": {"kind": "collMCQ", "typeName": "搭配选择", "prompt": {"kind": "text", "lines": ["Which collocation goes with “perceive”?", "哪个搭配属于这个词？"], "ask": ""}, "options": [{"text": "perceive a difference / a threat", "correct": true}, {"text": "have / lose motivation", "correct": false}, {"text": "suffer from fatigue", "correct": false}, {"text": "with passion", "correct": false}], "hint": "它常和 as 连用：______ something as something。"}, "q5": {"kind": "formMCQ", "typeName": "词形选择", "prompt": {"kind": "form", "pre": "Many people ", "post": " conservation as someone else's job.", "cn": "许多人认为环境保护是别人的事。"}, "options": [{"text": "perceive", "correct": true}, {"text": "perception", "correct": false}, {"text": "perceptive", "correct": false}, {"text": "inspiration", "correct": false}], "hint": "Many people ______ conservation as someone else’s job——主语 people 后面要跟动词原形。"}}, {"k": 5, "word": "sacrifice", "pos": "v & n", "ipa": "/ˈsækrɪfaɪs/", "den": "to give up something valuable so that something more important can happen; something that is given up in this way", "dcn": "牺牲；献出。", "land": "#CCD9B2", "deep": "#A3AD8E", "accent": "#8C4A56", "types": ["B", "C"], "typeNames": ["听音选义", "搭配选择"], "questions": [{"type": "B", "typeName": "听音选义", "prompt": {"kind": "audio", "lines": ["点喇叭听发音——你听到的词，是什么意思？"], "ask": ""}, "options": [{"text": "to give up something valuable so that something more important can happen; something that is given up in this way", "correct": true}, {"text": "showing no enthusiasm or concern for something", "correct": false}, {"text": "a strong feeling of physical or mental tiredness", "correct": false}, {"text": "things that are useful", "correct": false}]}, {"type": "C", "typeName": "搭配选择", "prompt": {"kind": "text", "lines": ["Which collocation goes with “sacrifice”?", "哪个搭配属于这个词？"], "ask": ""}, "options": [{"text": "have a passion for something", "correct": false}, {"text": "at full capacity", "correct": false}, {"text": "make a sacrifice", "correct": true}, {"text": "nature / wildlife conservation", "correct": false}]}], "hints": ["这个词首字母是 s。故事里，学生们 ＿＿＿ one lunch hour a week.", "固定搭配 make a ＿＿＿，说的就是它。"], "slot": [580, 520, 250, 100], "waypoint": [838, 582], "q3": {"kind": "formMCQ", "typeName": "词形选择", "prompt": {"kind": "form", "pre": "She ", "post": " her weekends to care for her parents.", "cn": "她牺牲了自己的周末时间来照顾父母。"}, "options": [{"text": "sacrificed", "correct": true}, {"text": "sacrificial", "correct": false}, {"text": "sacrifice", "correct": false}, {"text": "inspiration", "correct": false}], "hint": "She ______ her weekends to care for her parents——说的是过去做的事，需要过去式。"}, "q4": {"kind": "collType", "typeName": "搭配打字", "prompt": {"kind": "frame", "pre": "make a ", "post": ""}, "answer": "sacrifice", "hint": "make a ______ 是固定搭配，意思是「做出牺牲」（首字母 s）。"}, "q5": {"kind": "antMCQ", "typeName": "选反义词", "prompt": {"kind": "e", "lines": ["sacrifice  /ˈsækrɪfaɪs/", "选出它的反义词："]}, "options": [{"text": "keep", "correct": true}, {"text": "discourage", "correct": false}, {"text": "overlook", "correct": false}, {"text": "neglect", "correct": false}], "hint": "它在词表里的反义词是 keep / hold on to——「留住、保留」。"}}, {"k": 6, "word": "capacity", "pos": "n", "ipa": "/kəˈpæsəti/", "den": "the ability to do, experience, or hold something", "dcn": "做某事、体验或容纳某物的能力；容量。", "land": "#EFE3C2", "deep": "#BFB59B", "accent": "#7A5C2E", "types": ["D", "A"], "typeNames": ["例句填空", "看定义选词"], "questions": [{"type": "D", "typeName": "例句填空", "prompt": {"kind": "text", "lines": ["The stadium has a ＿＿＿＿＿＿ of 50,000 people."], "ask": "空格里应该填哪个词？"}, "options": [{"text": "resources", "correct": false}, {"text": "capacity", "correct": true}, {"text": "conservation", "correct": false}, {"text": "motivation", "correct": false}]}, {"type": "A", "typeName": "看定义选词", "prompt": {"kind": "text", "lines": ["the ability to do, experience, or hold something", "做某事、体验或容纳某物的能力；容量。"], "ask": "这个释义，是哪个词？"}, "options": [{"text": "resources", "correct": false}, {"text": "fatigue", "correct": false}, {"text": "apathetic", "correct": false}, {"text": "capacity", "correct": true}]}], "hints": ["故事里有句话：Our planet has a limited ＿＿＿ to heal itself.", "它有两个义项——能力；容量。体育场那句说的是「容量」。"], "slot": [330, 530, 210, 95], "waypoint": [548, 590], "q3": {"kind": "spell", "typeName": "拼写挑战", "prompt": {"kind": "spell"}, "answer": "capacity", "hint": "首字母是 c，一共 8 个字母。故事里有原句：Our planet has a limited ______ to heal itself."}, "q4": {"kind": "collFrame", "typeName": "搭配完成", "prompt": {"kind": "frame", "pre": "at full ", "post": ""}, "options": [{"text": "capacity", "correct": true}, {"text": "resources", "correct": false}, {"text": "motivation", "correct": false}, {"text": "conservation", "correct": false}], "hint": "at full ______ 意思是「满负荷、全速」——出自它自己的搭配表。"}, "q5": {"kind": "formMCQ", "typeName": "词形选择", "prompt": {"kind": "form", "pre": "The stadium has a ", "post": " of 50,000 people.", "cn": "这座体育场可容纳五万人。"}, "options": [{"text": "capacity", "correct": true}, {"text": "incapacity", "correct": false}, {"text": "capacities", "correct": false}, {"text": "perception", "correct": false}], "hint": "The stadium has a ______ of 50,000 people——a 后面跟单数名词；这里说的是体育场的「容量」。"}}, {"k": 7, "word": "conservation", "pos": "n", "ipa": "/ˌkɑːnsərˈveɪʃən/", "den": "the protection of something, especially nature", "dcn": "对某物的保护，尤指对自然环境的保护。", "land": "#BFD8D2", "deep": "#98ACA8", "accent": "#C07A3E", "types": ["B", "E"], "typeNames": ["听音选义", "选同义词"], "questions": [{"type": "B", "typeName": "听音选义", "prompt": {"kind": "audio", "lines": ["点喇叭听发音——你听到的词，是什么意思？"], "ask": ""}, "options": [{"text": "the protection of something, especially nature", "correct": true}, {"text": "the reason or enthusiasm for doing something", "correct": false}, {"text": "to give up something valuable so that something more important can happen; something that is given up in this way", "correct": false}, {"text": "to make someone feel that they want to do something and can do it", "correct": false}]}, {"type": "E", "typeName": "选同义词", "prompt": {"kind": "text", "lines": ["conservation  /ˌkɑːnsərˈveɪʃən/", "选出它的同义词："], "ask": ""}, "options": [{"text": "drive", "correct": false}, {"text": "tiredness", "correct": false}, {"text": "protection", "correct": true}, {"text": "devotion", "correct": false}]}], "hints": ["这个词首字母 c、尾字母 n。它和 conversation 只差两个字母，别读错。", "它的同义词首字母是 p——表示「保护」的那个词。"], "slot": [130, 450, 190, 170], "waypoint": [330, 520], "q3": {"kind": "tiles", "typeName": "字母拼图", "prompt": {"kind": "tiles"}, "answer": "conservation", "distractors": ["p", "u"], "hint": "首字母是 c、尾字母是 n，一共 12 个字母。它和 conversation 只差两个字母，别拼错。"}, "q4": {"kind": "collMCQ", "typeName": "搭配选择", "prompt": {"kind": "text", "lines": ["Which collocation goes with “conservation”?", "哪个搭配属于这个词？"], "ask": ""}, "options": [{"text": "nature / wildlife conservation", "correct": true}, {"text": "learning capacity", "correct": false}, {"text": "human resources", "correct": false}, {"text": "overcome fatigue", "correct": false}], "hint": "nature / wildlife ______——大自然和野生动物，正是它要保护的对象。"}, "q5": {"kind": "formMCQ", "typeName": "词形选择", "prompt": {"kind": "form", "pre": "Water ", "post": " is essential in dry regions.", "cn": "在干旱地区，节约用水至关重要。"}, "options": [{"text": "conservation", "correct": true}, {"text": "conserve", "correct": false}, {"text": "conservationist", "correct": false}, {"text": "incapacity", "correct": false}], "hint": "Water ______ is essential in dry regions——主语位置要跟名词，说的是「保护」。"}}, {"k": 8, "word": "fatigue", "pos": "n", "ipa": "/fəˈtiːɡ/", "den": "a strong feeling of physical or mental tiredness", "dcn": "身体或精神上的强烈疲劳感。", "land": "#E3D3E8", "deep": "#B5A8B9", "accent": "#4E5D7A", "types": ["C", "A"], "typeNames": ["搭配选择", "看定义选词"], "questions": [{"type": "C", "typeName": "搭配选择", "prompt": {"kind": "text", "lines": ["Which collocation goes with “fatigue”?", "哪个搭配属于这个词？"], "ask": ""}, "options": [{"text": "at full capacity", "correct": false}, {"text": "perceive a difference / a threat", "correct": false}, {"text": "overcome fatigue", "correct": true}, {"text": "be inspired by somebody / something", "correct": false}]}, {"type": "A", "typeName": "看定义选词", "prompt": {"kind": "text", "lines": ["a strong feeling of physical or mental tiredness", "身体或精神上的强烈疲劳感。"], "ask": "这个释义，是哪个词？"}, "options": [{"text": "passion", "correct": false}, {"text": "fatigue", "correct": true}, {"text": "inspire", "correct": false}, {"text": "capacity", "correct": false}]}], "hints": ["「克服疲劳」就是它的一个搭配：overcome ＿＿＿。故事里，学生们顶着疲劳清理河岸。", "它的中文释义是——身体或精神上的强烈疲劳感。"], "slot": [95, 94, 246, 128], "waypoint": [340, 214], "q3": {"kind": "dict", "typeName": "听写挑战", "prompt": {"kind": "dict"}, "answer": "fatigue", "hint": "它的中文意思是：身体或精神上的强烈疲劳感。首字母是 f，一共 7 个字母。"}, "q4": {"kind": "collFrame", "typeName": "搭配完成", "prompt": {"kind": "frame", "pre": "suffer from ", "post": ""}, "options": [{"text": "fatigue", "correct": true}, {"text": "capacity", "correct": false}, {"text": "inspire", "correct": false}, {"text": "resources", "correct": false}], "hint": "suffer from ______ 意思是「受……之苦」——想想它「疲劳」的中文释义。"}, "q5": {"kind": "formMCQ", "typeName": "词形选择", "prompt": {"kind": "form", "pre": "Long hours at the desk caused serious mental ", "post": ".", "cn": "长时间伏案工作导致了严重的精神疲劳。"}, "options": [{"text": "fatigue", "correct": true}, {"text": "fatigued", "correct": false}, {"text": "fatiguing", "correct": false}, {"text": "passionate", "correct": false}], "hint": "serious mental ______——mental（精神上的）后面要跟名词。"}}, {"k": 9, "word": "passion", "pos": "n", "ipa": "/ˈpæʃən/", "den": "a strong enthusiasm for some activity or thing", "dcn": "对某项活动或事物的强烈热忱。", "land": "#F0D9C8", "deep": "#C0ADA0", "accent": "#B04A3F", "types": ["D", "B"], "typeNames": ["例句填空", "听音选义"], "questions": [{"type": "D", "typeName": "例句填空", "prompt": {"kind": "text", "lines": ["His ＿＿＿＿＿＿ for music began when he was five."], "ask": "空格里应该填哪个词？"}, "options": [{"text": "fatigue", "correct": false}, {"text": "apathetic", "correct": false}, {"text": "passion", "correct": true}, {"text": "sacrifice", "correct": false}]}, {"type": "B", "typeName": "听音选义", "prompt": {"kind": "audio", "lines": ["点喇叭听发音——你听到的词，是什么意思？"], "ask": ""}, "options": [{"text": "the ability to do, experience, or hold something", "correct": false}, {"text": "showing no enthusiasm or concern for something", "correct": false}, {"text": "to notice or understand something in a particular way", "correct": false}, {"text": "a strong enthusiasm for some activity or thing", "correct": true}]}], "hints": ["故事里有原句：a young teacher with a real ＿＿＿ for nature.", "这个词首字母是 p；它的反义词正是第 1 关的 apathy（漠然）。"], "slot": [352, 68, 184, 82], "waypoint": [462, 164], "q3": {"kind": "clozeType", "typeName": "例句填空 · 打字", "prompt": {"kind": "cloze", "pre": "His ", "post": " for music began when he was five.", "cn": "他对音乐的热爱始于五岁。"}, "answer": "passion", "hint": "空格里的词，意思是：a strong enthusiasm for some activity or thing（对某项活动或事物的强烈热忱。）"}, "q4": {"kind": "collType", "typeName": "搭配打字", "prompt": {"kind": "frame", "pre": "have a ", "post": " for something"}, "answer": "passion", "hint": "have a ______ for something，意思是对某事怀有热忱（首字母 p）。"}, "q5": {"kind": "formMCQ", "typeName": "词形选择", "prompt": {"kind": "form", "pre": "His ", "post": " for music began when he was five.", "cn": "他对音乐的热爱始于五岁。"}, "options": [{"text": "passion", "correct": true}, {"text": "passionate", "correct": false}, {"text": "passionately", "correct": false}, {"text": "motivated", "correct": false}], "hint": "His ______ for music began when he was five——His 后面要跟名词。"}}, {"k": 10, "word": "resources", "pos": "n, plural", "ipa": "/ˈriːsɔːrsɪz/", "den": "things that are useful", "dcn": "有用的事物；资源。", "land": "#D9E6D0", "deep": "#ADB8A6", "accent": "#3E6B4F", "types": ["E", "C"], "typeNames": ["选同义词", "搭配选择"], "questions": [{"type": "E", "typeName": "选同义词", "prompt": {"kind": "text", "lines": ["resources  /ˈriːsɔːrsɪz/", "选出它的同义词："], "ask": ""}, "options": [{"text": "assets", "correct": true}, {"text": "capability", "correct": false}, {"text": "surrender", "correct": false}, {"text": "weariness", "correct": false}]}, {"type": "C", "typeName": "搭配选择", "prompt": {"kind": "text", "lines": ["Which collocation goes with “resources”?", "哪个搭配属于这个词？"], "ask": ""}, "options": [{"text": "mental / physical fatigue", "correct": false}, {"text": "a conservation area", "correct": false}, {"text": "inspire confidence / hope", "correct": false}, {"text": "natural resources", "correct": true}]}], "hints": ["先看它的例句：The school has limited ＿＿＿ for sports programmes.", "它最常见的搭配是 natural ＿＿＿。"], "slot": [552, 52, 188, 84], "waypoint": [652, 148], "q3": {"kind": "formMCQ", "typeName": "词形选择", "prompt": {"kind": "form", "pre": "The school has limited ", "post": " for sports programmes.", "cn": "学校用于体育项目的资源有限。"}, "options": [{"text": "resources", "correct": true}, {"text": "resource", "correct": false}, {"text": "resourceful", "correct": false}, {"text": "perception", "correct": false}], "hint": "The school has limited ______ for sports programmes——limited 后面这里需要复数名词。"}, "q4": {"kind": "collType", "typeName": "搭配打字", "prompt": {"kind": "frame", "pre": "natural ", "post": ""}, "answer": "resources", "hint": "natural ______ 就是「自然资源」（首字母 r，注意是复数形式）。"}, "q5": {"kind": "synMCQ", "typeName": "选同义词", "prompt": {"kind": "e", "lines": ["resources  /ˈriːsɔːrsɪz/", "选出它的同义词："]}, "options": [{"text": "assets", "correct": true}, {"text": "capability", "correct": false}, {"text": "surrender", "correct": false}, {"text": "weariness", "correct": false}], "hint": "它在词表里的同义词有 assets、supplies、materials。"}}], "boss": [{"word": "apathetic", "pre": "At Greenfield University, most students were ", "post": " about the environment.", "options": [{"text": "passion", "correct": false}, {"text": "apathetic", "correct": true}, {"text": "resources", "correct": false}, {"text": "inspire", "correct": false}]}, {"word": "passion", "pre": "Then Maya, a young teacher with a real ", "post": " for nature, decided to inspire them.", "options": [{"text": "fatigue", "correct": false}, {"text": "capacity", "correct": false}, {"text": "passion", "correct": true}, {"text": "apathetic", "correct": false}]}, {"word": "capacity", "pre": "\"Our planet has a limited ", "post": " to heal itself.\"", "options": [{"text": "capacity", "correct": true}, {"text": "conservation", "correct": false}, {"text": "motivation", "correct": false}, {"text": "resources", "correct": false}]}, {"word": "fatigue", "pre": "They started a club, sacrificed one lunch hour a week, and cleaned the riverbank despite their ", "post": ".", "options": [{"text": "sacrifice", "correct": false}, {"text": "perceive", "correct": false}, {"text": "fatigue", "correct": true}, {"text": "passion", "correct": false}]}, {"word": "sacrifices", "pre": "A year later, the campus pond was full of fish again — proof that small ", "post": ", made with passion, can change a place.", "options": [{"text": "resources", "correct": false}, {"text": "sacrifices", "correct": true}, {"text": "capacities", "correct": false}, {"text": "passions", "correct": false}]}], "storySegments": [{"t": "At Greenfield University, most students were ", "b": false}, {"t": "apathetic", "b": true}, {"t": " about the environment. \"", "b": false}, {"t": "Conservation", "b": true}, {"t": " is someone else's job,\" they would say. Then Maya, a young teacher with a real ", "b": false}, {"t": "passion", "b": true}, {"t": " for nature, decided to ", "b": false}, {"t": "inspire", "b": true}, {"t": " them. She showed a film about a dry village that had learned to protect its water ", "b": false}, {"t": "resources", "b": true}, {"t": ". \"Don't ", "b": false}, {"t": "perceive", "b": true}, {"t": " this as a small problem,\" she said. \"Our planet has a limited ", "b": false}, {"t": "capacity", "b": true}, {"t": " to heal itself.\" The students' ", "b": false}, {"t": "motivation", "b": true}, {"t": " grew. They started a club, ", "b": false}, {"t": "sacrificed", "b": true}, {"t": " one lunch hour a week, and cleaned the riverbank despite their ", "b": false}, {"t": "fatigue", "b": true}, {"t": ". A year later, the campus pond was full of fish again — proof that small ", "b": false}, {"t": "sacrifices", "b": true}, {"t": ", made with ", "b": false}, {"t": "passion", "b": true}, {"t": ", can change a place.", "b": false}], "storyPlain": "At Greenfield University, most students were apathetic about the environment. \"Conservation is someone else's job,\" they would say. Then Maya, a young teacher with a real passion for nature, decided to inspire them. She showed a film about a dry village that had learned to protect its water resources. \"Don't perceive this as a small problem,\" she said. \"Our planet has a limited capacity to heal itself.\" The students' motivation grew. They started a club, sacrificed one lunch hour a week, and cleaned the riverbank despite their fatigue. A year later, the campus pond was full of fish again — proof that small sacrifices, made with passion, can change a place."};
+
+const $ = function(s){ return document.querySelector(s); };
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function fmtTime(s){ return Math.floor(s/60) + ":" + ("0" + (s % 60)).slice(-2); }
+
+const player = new Audio();
+function playWord(w){
+  try{
+    player.pause();
+    player.src = "audio/" + w + ".mp3";
+    player.currentTime = 0;
+    const p = player.play();
+    if(p && p.catch) p.catch(function(){});
+  }catch(e){}
+}
+
+/* ---------------- question assembly ---------------- */
+const SPELL_KINDS = ["spell", "tiles", "dict", "clozeType", "collType"];
+const USAGE_KINDS = ["collMCQ", "collFrame", "collType", "formMCQ"];
+const TYPING_KINDS = ["spell", "dict", "clozeType", "collType"];
+DATA.levels.forEach(function(L){
+  const qs = [];
+  L.questions.forEach(function(q, i){
+    qs.push({ qid:"L" + L.k + "Q" + (i + 1), kind:"mcq", type:q.type, typeName:q.typeName,
+              prompt:q.prompt, options:q.options, hint:L.hints[i] });
+  });
+  [L.q3, L.q4, L.q5].forEach(function(d, j){ d.qid = "L" + L.k + "Q" + (j + 3); qs.push(d); });
+  L.all = qs;
+  L.plan = qs.map(function(d){ return d.typeName; });
+});
+DATA.boss.forEach(function(b, i){ b.qid = "B" + (i + 1); });
+const SPELL_IDS = [], USAGE_IDS = [];
+DATA.levels.forEach(function(L){
+  L.all.forEach(function(d){
+    if(SPELL_KINDS.indexOf(d.kind) > -1) SPELL_IDS.push(d.qid);
+    if(USAGE_KINDS.indexOf(d.kind) > -1) USAGE_IDS.push(d.qid);
+  });
+});
+
+/* ---------------- state (localStorage v4, guarded) ---------------- */
+const LS_KEY = "wv-save-v4";
+function freshState(){
+  return { stars:{}, bossDone:false, points:0, awarded:[], everWrong:[],
+           streak:0, bestStreak:0, badges:[], perfect:[], matchBest:null, certName:"",
+           cpBest:{}, stormBest:null, stormPassed:false, book:{}, playDates:[], repairedDates:[],
+           day:{ date:"", correct:0, chests:0 }, pendingChests:0, chestAwarded:[] };
+}
+function loadState(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw){
+      const s = JSON.parse(raw);
+      if(s && typeof s === "object" && typeof s.points === "number" && s.stars && s.awarded){
+        const d = freshState();
+        for(const k in d){ if(s[k] !== undefined) d[k] = s[k]; }
+        return d;
+      }
+    }
+  }catch(e){}
+  return freshState();
+}
+let state = loadState();
+function saveState(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){} }
+function clearedCount(){ return Object.keys(state.stars).length; }
+function totalStars(){ return Object.keys(state.stars).reduce(function(a,k){ return a + state.stars[k]; }, 0); }
+function allCleared(){ return clearedCount() >= DATA.levels.length; }
+
+/* ---------------- ranks & badges ---------------- */
+const RANKS = [[0, "见习水手"], [150, "水手"], [350, "大副"], [550, "船长"], [750, "传奇船长"]];
+function rankFor(p){ let r = RANKS[0][1]; for(let i=0;i<RANKS.length;i++){ if(p >= RANKS[i][0]) r = RANKS[i][1]; } return r; }
+const BADGES = [
+  { id:"first-island",   icon:"⚓", name:"第一岛",   cond:"过关第 1 关" },
+  { id:"half-way",       icon:"🧭", name:"半程水手", cond:"过关第 5 关" },
+  { id:"full-map",       icon:"🗺️", name:"全图点亮", cond:"过关第 10 关" },
+  { id:"spell-master",   icon:"✍️", name:"拼写能手", cond:"所有拼写题一次答对" },
+  { id:"usage-master",   icon:"🎯", name:"用法达人", cond:"所有搭配/词形题一次答对" },
+  { id:"perfect-level",  icon:"💎", name:"完美一关", cond:"任意一关零失误过关" },
+  { id:"all-stars",      icon:"⭐", name:"全星船长", cond:"总星数达到 30 星" },
+  { id:"story-guardian", icon:"📖", name:"故事守护者", cond:"通过故事 Boss 关" }
+];
+function badgeEarned(id){
+  switch(id){
+    case "first-island": return !!state.stars[1];
+    case "half-way": return !!state.stars[5];
+    case "full-map": return !!state.stars[10];
+    case "spell-master": return SPELL_IDS.every(function(q){ return state.awarded.indexOf(q) > -1 && state.everWrong.indexOf(q) === -1; });
+    case "usage-master": return USAGE_IDS.every(function(q){ return state.awarded.indexOf(q) > -1 && state.everWrong.indexOf(q) === -1; });
+    case "perfect-level": return state.perfect.length > 0;
+    case "all-stars": return totalStars() >= 30;
+    case "story-guardian": return !!state.bossDone;
+  }
+  return false;
+}
+function checkBadges(){
+  let changed = false;
+  BADGES.forEach(function(b){
+    if(badgeEarned(b.id) && state.badges.indexOf(b.id) === -1){ state.badges.push(b.id); changed = true; }
+  });
+  if(changed) saveState();
+  return changed;
+}
+
+/* ---------------- HUD ---------------- */
+function renderHUD(){
+  const html = "🧭 里程 <b>" + state.points + "</b> · " + esc(rankFor(state.points)) +
+    " <span class=\"flame" + (state.streak >= 3 ? " lit" : "") + "\">🔥×" + state.streak + "</span>" +
+    (state.pendingChests > 0 ? " · 🎁 宝箱 ×" + state.pendingChests : "");
+  document.querySelectorAll("[data-hud]").forEach(function(el){ el.innerHTML = html; });
+}
+
+/* ---------------- navigation ---------------- */
+function show(id){
+  document.querySelectorAll(".screen").forEach(function(el){ el.classList.remove("active"); });
+  $("#screen-" + id).classList.add("active");
+  window.scrollTo(0, 0);
+  renderHUD();
+}
+function gotoMap(){ stopMatchTimer(); renderMap(); show("map"); }
+document.querySelectorAll("[data-goto]").forEach(function(b){
+  b.addEventListener("click", function(){ if(b.getAttribute("data-goto") === "map") gotoMap(); });
+});
+
+/* ---------------- start screen ---------------- */
+function renderStart(){
+  const n = clearedCount();
+  const note = $("#start-progress-note");
+  const reset = $("#btn-start-reset");
+  const main = $("#btn-start-main");
+  if(n > 0 || state.bossDone || state.points > 0){
+    main.textContent = "继续航行 →";
+    reset.style.display = "";
+    note.style.display = "";
+    note.textContent = "已有进度：已抵达 " + n + " / 10 座岛 · 共 " + totalStars() + " 颗星 · 里程 " + state.points +
+      " · 段位 " + rankFor(state.points) + " · 徽章 " + state.badges.length + " / 8" + (state.bossDone ? " · Boss 关已通关 🏆" : "") + "。";
+  } else {
+    main.textContent = "开始航行 →";
+    reset.style.display = "none";
+    note.style.display = "none";
+  }
+  renderHomeExtras();
+}
+$("#btn-start-main").addEventListener("click", gotoMap);
+$("#btn-start-reset").addEventListener("click", function(){
+  state = freshState(); saveState(); renderStart(); gotoMap();
+});
+$("#btn-map-home").addEventListener("click", function(){ stopMatchTimer(); renderStart(); show("start"); });
+
+/* ---------------- map ---------------- */
+function rng(seed){
+  let s = (seed * 9301 + 49297) % 233280;
+  return function(){ s = (s * 9301 + 49297) % 233280; return s / 233280; };
+}
+function blobPath(cx, cy, rx, ry, seed){
+  const r = rng(seed); const pts = []; const n = 14;
+  for(let i = 0; i < n; i++){
+    const a = (i / n) * Math.PI * 2;
+    const w = 0.86 + r() * 0.26;
+    pts.push([cx + Math.cos(a) * rx * w, cy + Math.sin(a) * ry * w]);
+  }
+  let d = "M" + pts[0][0].toFixed(1) + " " + pts[0][1].toFixed(1);
+  for(let i = 0; i < n; i++){
+    const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+    const c1x = p1[0] + (p2[0] - p0[0]) / 6, c1y = p1[1] + (p2[1] - p0[1]) / 6;
+    const c2x = p2[0] - (p3[0] - p1[0]) / 6, c2y = p2[1] - (p3[1] - p1[1]) / 6;
+    d += "C" + c1x.toFixed(1) + " " + c1y.toFixed(1) + " " + c2x.toFixed(1) + " " + c2y.toFixed(1) + " " + p2[0].toFixed(1) + " " + p2[1].toFixed(1);
+  }
+  return d + "Z";
+}
+function nextLevel(){
+  for(const L of DATA.levels){ if(!state.stars[L.k]) return L.k; }
+  return 0;
+}
+function renderBadges(){
+  checkBadges();
+  $("#badge-shelf").innerHTML = "<div style=\"font-weight:800; margin-bottom:10px;\">🏅 徽章架（" + state.badges.length + " / 8）</div><div class=\"badges\">" +
+    BADGES.map(function(b){
+      const got = state.badges.indexOf(b.id) > -1;
+      return "<div class=\"badge" + (got ? "" : " locked") + "\"><div class=\"bicon\">" + (got ? b.icon : "<span class=\"bsil\">" + b.icon + "</span>") + "</div><div class=\"bname\">" + b.name + "</div><div class=\"bcond\">" + (got ? "已获得 ✓" : esc(b.cond)) + "</div></div>";
+    }).join("") + "</div>";
+}
+function renderMap(){
+  const n = clearedCount();
+  $("#map-progress").innerHTML = "航程进度 · 已抵达 <b>" + n + " / 10</b> 座岛 · 已收集 <b>" + totalStars() + " / 30</b> 颗星";
+  const nxt = nextLevel();
+  let s = "";
+  s += "<defs><radialGradient id=\"seaGlow\"><stop offset=\"0\" stop-color=\"#FFFFFF\" stop-opacity=\"0.55\"/><stop offset=\"1\" stop-color=\"#FFFFFF\" stop-opacity=\"0\"/></radialGradient></defs>";
+  s += "<ellipse cx=\"640\" cy=\"372\" rx=\"570\" ry=\"322\" fill=\"none\" stroke=\"#A9C6B8\" stroke-opacity=\"0.45\" stroke-width=\"1.2\"/>";
+  s += "<ellipse cx=\"640\" cy=\"372\" rx=\"478\" ry=\"264\" fill=\"none\" stroke=\"#A9C6B8\" stroke-opacity=\"0.32\" stroke-width=\"1.2\"/>";
+  s += "<ellipse cx=\"640\" cy=\"372\" rx=\"386\" ry=\"208\" fill=\"none\" stroke=\"#A9C6B8\" stroke-opacity=\"0.22\" stroke-width=\"1.2\"/>";
+  s += "<circle cx=\"240\" cy=\"606\" r=\"190\" fill=\"url(#seaGlow)\"/><circle cx=\"1085\" cy=\"176\" r=\"215\" fill=\"url(#seaGlow)\"/>";
+  const wps = DATA.levels.map(function(L){ return L.waypoint; });
+  s += "<polyline points=\"" + wps.map(function(p){ return p[0] + "," + p[1]; }).join(" ") + "\" fill=\"none\" stroke=\"#C8442F\" stroke-width=\"3\" stroke-dasharray=\"9 9\" stroke-linecap=\"round\" opacity=\"0.75\"/>";
+  for(const L of DATA.levels){
+    const x = L.slot[0], y = L.slot[1], w = L.slot[2], h = L.slot[3];
+    const cx = x + w / 2, cy = y + h / 2;
+    const cleared = !!state.stars[L.k];
+    const fill = cleared ? L.deep : L.land;
+    const d = blobPath(cx, cy, w / 2 - 4, h / 2 - 4, L.k * 77 + 13);
+    const fs = Math.max(30, Math.min(44, w / 5.2));
+    s += "<g class=\"isle" + (L.k === nxt ? " next" : "") + "\" data-k=\"" + L.k + "\">";
+    if(L.k === nxt) s += "<circle class=\"halo\" cx=\"" + cx + "\" cy=\"" + cy + "\" r=\"" + (w / 2 + 14) + "\" fill=\"none\" stroke=\"#C8442F\" stroke-width=\"4\"/>";
+    s += "<path d=\"" + d + "\" fill=\"" + fill + "\" stroke=\"#D9C9A3\" stroke-width=\"5\"/>";
+    s += "<text class=\"lbl\" x=\"" + cx + "\" y=\"" + (cy + fs * 0.36) + "\" font-size=\"" + fs + "\" text-anchor=\"middle\">" + esc(L.word) + "</text>";
+    if(cleared){
+      s += "<circle cx=\"" + (x + w - 26) + "\" cy=\"" + (y + 24) + "\" r=\"26\" fill=\"#C8442F\" stroke=\"#FFFFFF\" stroke-width=\"4\"/>";
+      s += "<text x=\"" + (x + w - 26) + "\" y=\"" + (y + 33) + "\" font-size=\"30\" fill=\"#FFFFFF\" text-anchor=\"middle\" font-weight=\"700\">✓</text>";
+    }
+    s += "</g>";
+  }
+  for(const L of DATA.levels){
+    const p = L.waypoint;
+    s += "<circle cx=\"" + p[0] + "\" cy=\"" + p[1] + "\" r=\"25\" fill=\"#C8442F\" stroke=\"#FFFFFF\" stroke-width=\"3.5\"/>";
+    s += "<text class=\"num\" x=\"" + p[0] + "\" y=\"" + (p[1] + 9) + "\" font-size=\"27\" text-anchor=\"middle\" fill=\"#FFFFFF\" font-weight=\"700\">" + L.k + "</text>";
+  }
+  s += "<g transform=\"translate(1195,62)\"><circle r=\"34\" fill=\"none\" stroke=\"#A9C6B8\" stroke-width=\"2\"/><path d=\"M0,-30 L8,8 L0,2 L-8,8 Z\" fill=\"#2F5D50\"/><text y=\"-44\" font-size=\"22\" text-anchor=\"middle\" fill=\"#5C7268\" font-weight=\"700\">N</text></g>";
+  $("#mapsvg").innerHTML = s;
+  document.querySelectorAll("#mapsvg .isle").forEach(function(g){
+    g.addEventListener("click", function(){ openGate(parseInt(g.getAttribute("data-k"), 10)); });
+  });
+  /* matching entry — always unlocked */
+  $("#map-match-area").innerHTML = "<div class=\"card center\"><div style=\"font-size:20px; font-weight:800;\">🧩 配对大挑战</div>" +
+    "<p class=\"sub\" style=\"margin:6px 0;\">十个词 ↔ 十条释义，连连看！配对 +2 里程，全部配对再 +10。</p>" +
+    (state.matchBest !== null ? "<p class=\"sub\" style=\"margin:4px 0;\">最佳用时：" + fmtTime(state.matchBest) + "</p>" : "") +
+    "<div class=\"btnrow\"><button class=\"btn\" id=\"btn-map-match\">开始配对 →</button></div></div>";
+  $("#btn-map-match").addEventListener("click", startMatch);
+  renderBadges();
+  /* boss area */
+  const area = $("#map-boss-area");
+  if(state.bossDone){
+    area.innerHTML = "<div class=\"card center\"><div style=\"font-size:26px;\">🏆 故事 Boss 关已通关！</div><div class=\"btnrow\"><button class=\"btn route\" id=\"btn-map-victory\">查看通关证书</button></div></div>";
+    $("#btn-map-victory").addEventListener("click", function(){ renderVictory(); show("victory"); });
+  } else if(allCleared() && !state.stormPassed){
+    area.innerHTML = "<div class=\"card center\"><div style=\"font-size:20px; font-weight:800;\">🌊 十座岛全部抵达——风暴海域在等你！</div><p class=\"sub\">15 道大混考把十个词打乱一起考，首答对 11 道以上，才能解锁故事 Boss 关。" + (state.stormBest !== null ? "<br>当前最佳：<b>" + state.stormBest + " / 15</b>" : "") + "</p><div class=\"btnrow\"><button class=\"btn route\" id=\"btn-map-storm\">挑战风暴海域 →</button></div></div>";
+    $("#btn-map-storm").addEventListener("click", startStorm);
+  } else if(allCleared()){
+    area.innerHTML = "<div class=\"card center\"><div style=\"font-size:20px; font-weight:800;\">📖 风暴海域已通过——故事 Boss 关解锁！</div><p class=\"sub\">玛雅和池塘的故事被吹掉了五个词，去把它们填回去。</p><div class=\"btnrow\"><button class=\"btn route\" id=\"btn-map-boss\">进入 Boss 关 →</button></div></div>";
+    $("#btn-map-boss").addEventListener("click", startBoss);
+  } else if(n > 0){
+    area.innerHTML = "<div class=\"card center\"><p class=\"sub\" style=\"margin:4px 0;\">🔒 还差 " + (10 - n) + " 座岛，故事 Boss 关就会解锁。</p></div>";
+  } else {
+    area.innerHTML = "";
+  }
+  renderMapExtras();
+  renderStations();
+  renderHUD();
+}
+
+/* ---------------- level gate ---------------- */
+let curK = 1;
+function openGate(k){
+  curK = k;
+  const L = DATA.levels[k - 1];
+  $("#gate-title").textContent = "第 " + k + " 关 · 登岛";
+  const d = blobPath(170, 92, 128, 60, L.k * 77 + 13);
+  let card = "<svg class=\"wordblob\" width=\"340\" height=\"184\" viewBox=\"0 0 340 184\"><path d=\"" + d + "\" fill=\"" + L.land + "\" stroke=\"#D9C9A3\" stroke-width=\"5\"/></svg>";
+  card += "<div class=\"bigword\">" + esc(L.word) + "</div>";
+  card += "<div class=\"ipa\">" + esc(L.ipa) + "</div>";
+  card += "<div><span class=\"pos\">" + esc(L.pos) + "</span></div>";
+  card += "<div class=\"defn\">" + esc(L.den) + "<br><span class=\"cn\">" + esc(L.dcn) + "</span></div>";
+  card += "<button class=\"playbtn\" id=\"gate-play\">🔊 听发音</button>";
+  $("#gate-card").innerHTML = card;
+  $("#gate-play").addEventListener("click", function(){ playWord(L.word); });
+  let info = "<div style=\"font-weight:800; margin-bottom:6px;\">本关五道题 · 意思、搭配、词形、拼写全考</div>";
+  L.plan.forEach(function(nm, i){ info += "<div>第 " + (i + 1) + " 题 · " + esc(nm) + "</div>"; });
+  info += "<p class=\"sub\" style=\"margin:10px 0 0;\">答对 +10 里程，首答对 +5；答错漂来漂流瓶（−5 里程）。<br>不用线索 <span class=\"stars\">★★★</span> · 用了线索 <span class=\"stars\">★★</span></p>";
+  if(state.stars[k]) info += "<p style=\"margin:10px 0 0;\">已过关 · 本关最佳星级 <span class=\"stars\">" + "★".repeat(state.stars[k]) + "</span>（重玩可以刷新星级，但题目里程不会重复发）</p>";
+  $("#gate-info").innerHTML = info;
+  show("gate");
+}
+$("#btn-gate-start").addEventListener("click", function(){ startLevel(curK); });
+
+/* ---------------- questions ---------------- */
+let attempt = null;
+let Q = null;
+function startLevel(k){
+  attempt = { k:k, wrongs:{}, clueUsed:false, charged:{}, totalWrongs:0, gained:0 };
+  openQuestion(k, 0);
+}
+function openQuestion(k, idx){
+  const L = DATA.levels[k - 1];
+  const desc = L.all[idx];
+  Q = { k:k, idx:idx, desc:desc, done:false,
+        opts: desc.options ? shuffle(desc.options.map(function(o){ return { text:o.text, correct:o.correct }; })) : null,
+        tilesPlaced: [] };
+  renderQuestion();
+  show("question");
+}
+function blankSpan(){ return "<span class=\"fillblank\">？</span>"; }
+function promptHTML(desc, L){
+  const p = desc.prompt || {};
+  if(desc.kind === "mcq"){
+    if(desc.type === "B"){
+      return "<div class=\"center\"><button class=\"playbtn big\" id=\"q-play\">🔊 点我听发音</button><div style=\"margin-top:12px;\">" + esc(p.lines[0]) + "</div></div>";
+    }
+    if(desc.type === "E"){
+      return "<div style=\"font-size:24px; font-weight:800;\">" + esc(p.lines[0]) + "</div><div class=\"cn\">" + esc(p.lines[1]) + "</div>";
+    }
+    let h = "<div>" + esc(p.lines[0]) + "</div>";
+    if(p.lines[1]) h += "<div class=\"cn\">" + esc(p.lines[1]) + "</div>";
+    if(p.ask) h += "<div class=\"ask\">" + esc(p.ask) + "</div>";
+    return h;
+  }
+  switch(p.kind){
+    case "e":
+      return "<div style=\"font-size:24px; font-weight:800;\">" + esc(p.lines[0]) + "</div><div class=\"cn\">" + esc(p.lines[1]) + "</div>";
+    case "text": {
+      let h = "<div>" + esc(p.lines[0]) + "</div>";
+      if(p.lines[1]) h += "<div class=\"cn\">" + esc(p.lines[1]) + "</div>";
+      if(p.ask) h += "<div class=\"ask\">" + esc(p.ask) + "</div>";
+      return h;
+    }
+    case "form":
+      return "<div>" + esc(p.pre) + blankSpan() + esc(p.post) + "</div><div class=\"cn\">" + esc(p.cn) + "</div><div class=\"ask\">空格里应该填哪个词形？</div>";
+    case "frame":
+      return "<div style=\"font-size:23px; font-weight:700;\">" + esc(p.pre) + blankSpan() + esc(p.post) + "</div><div class=\"ask\">空格里应该填哪个词？</div>";
+    case "spell":
+      return "<div>" + esc(L.den) + "</div><div class=\"cn\">" + esc(L.dcn) + "</div><div class=\"ipa\" style=\"margin-top:6px;\">" + esc(L.ipa) + "</div><div><button class=\"playbtn\" id=\"q-play\">🔊 听发音</button></div><div class=\"ask\">请把这个词拼出来：</div>";
+    case "dict":
+      return "<div class=\"center\"><button class=\"playbtn big\" id=\"q-play\">🔊 点我听发音</button><div style=\"margin-top:12px;\">仔细听——把你听到的词拼出来。</div></div>";
+    case "tiles":
+      return "<div>" + esc(L.den) + "</div><div class=\"cn\">" + esc(L.dcn) + "</div><div><button class=\"playbtn\" id=\"q-play\">🔊 听发音</button></div><div class=\"ask\">点下面的字母块，把这个词拼出来：</div>";
+    case "cloze":
+      return "<div>" + esc(p.pre) + blankSpan() + esc(p.post) + "</div><div class=\"cn\">" + esc(p.cn) + "</div><div class=\"ask\">在空格里输入缺少的词：</div>";
+  }
+  return "";
+}
+function renderQuestion(){
+  const L = DATA.levels[Q.k - 1];
+  const desc = Q.desc;
+  $("#q-title").textContent = "第 " + Q.k + " 关 · " + L.word;
+  const chip = $("#q-chip");
+  chip.textContent = "第 " + (Q.idx + 1) + " 题 · " + desc.typeName;
+  chip.style.background = L.accent;
+  $("#q-progress").textContent = "本关第 " + (Q.idx + 1) + " / 5 题";
+  $("#q-prompt").innerHTML = promptHTML(desc, L);
+  const qp = $("#q-play");
+  if(qp) qp.addEventListener("click", function(){ playWord(L.word); });
+  const optsBox = $("#q-opts"), prodBox = $("#q-prod");
+  if(Q.opts){
+    optsBox.style.display = "";
+    prodBox.style.display = "none";
+    prodBox.innerHTML = "";
+    optsBox.innerHTML = "";
+    Q.opts.forEach(function(o, i){
+      const b = document.createElement("button");
+      b.className = "opt";
+      b.textContent = o.text;
+      b.addEventListener("click", function(){ pickOption(i, b); });
+      optsBox.appendChild(b);
+    });
+  } else {
+    optsBox.style.display = "none";
+    optsBox.innerHTML = "";
+    prodBox.style.display = "";
+    renderProd(L, desc);
+  }
+  const fb = $("#q-feedback");
+  fb.className = "feedback";
+  fb.innerHTML = "";
+}
+function renderProd(L, desc){
+  const box = $("#q-prod");
+  if(desc.kind === "tiles"){
+    box.innerHTML = "<div class=\"azone\" id=\"q-azone\">&nbsp;</div><div class=\"tiles\" id=\"q-tiles\"></div><div class=\"btnrow\"><button class=\"btn ghost\" id=\"q-clear\">清除重来</button></div>";
+    const letters = shuffle(desc.answer.split("").concat(desc.distractors));
+    letters.forEach(function(ch){
+      const b = document.createElement("button");
+      b.className = "tile";
+      b.textContent = ch;
+      b.setAttribute("data-ch", ch);
+      b.addEventListener("click", function(){ tapTile(b); });
+      $("#q-tiles").appendChild(b);
+    });
+    $("#q-clear").addEventListener("click", clearTiles);
+  } else {
+    box.innerHTML = "<div class=\"prodrow\"><input class=\"typeinput\" id=\"q-input\" type=\"text\" autocomplete=\"off\" autocapitalize=\"none\" spellcheck=\"false\" placeholder=\"在这里输入答案\"><button class=\"btn\" id=\"q-submit\">提交</button></div>";
+    $("#q-submit").addEventListener("click", submitTyping);
+    $("#q-input").addEventListener("keydown", function(e){ if(e.key === "Enter") submitTyping(); });
+  }
+}
+function tapTile(btn){
+  if(Q.done || btn.disabled) return;
+  btn.disabled = true;
+  btn.classList.add("used");
+  Q.tilesPlaced.push(btn);
+  $("#q-azone").textContent = Q.tilesPlaced.map(function(b){ return b.getAttribute("data-ch"); }).join("");
+  if(Q.tilesPlaced.length === Q.desc.answer.length){
+    const s = Q.tilesPlaced.map(function(b){ return b.getAttribute("data-ch"); }).join("");
+    if(s === Q.desc.answer){ correctFlow(); }
+    else { wrongFlow(); clearTiles(); }
+  }
+}
+function clearTiles(){
+  Q.tilesPlaced.forEach(function(b){ b.disabled = false; b.classList.remove("used"); });
+  Q.tilesPlaced = [];
+  const az = $("#q-azone");
+  if(az) az.innerHTML = "&nbsp;";
+}
+function submitTyping(){
+  if(Q.done) return;
+  const inp = $("#q-input");
+  const v = (inp.value || "").trim().toLowerCase();
+  if(!v) return;
+  if(v === Q.desc.answer.toLowerCase()){
+    Q.done = true;
+    inp.disabled = true;
+    const sb = $("#q-submit");
+    if(sb) sb.disabled = true;
+    correctFlow();
+  } else {
+    inp.classList.add("wrong");
+    wrongFlow();
+  }
+}
+function pickOption(i, btn){
+  if(Q.done) return;
+  const o = Q.opts[i];
+  if(o.correct){
+    Q.done = true;
+    btn.classList.add("right");
+    document.querySelectorAll("#q-opts .opt").forEach(function(b){ b.disabled = true; });
+    correctFlow();
+  } else {
+    btn.classList.add("wrong");
+    btn.disabled = true;
+    wrongFlow();
+  }
+}
+function scaffoldOf(answer){
+  return answer.split("").map(function(c, i){ return i % 2 === 0 ? c : "_"; }).join(" ");
+}
+function wrongFlow(){
+  const desc = Q.desc;
+  attempt.wrongs[desc.qid] = (attempt.wrongs[desc.qid] || 0) + 1;
+  attempt.totalWrongs++;
+  recordWrongWord(DATA.levels[Q.k - 1].word);
+  if(state.everWrong.indexOf(desc.qid) === -1) state.everWrong.push(desc.qid);
+  state.streak = 0;
+  attempt.clueUsed = true;
+  if(!attempt.charged[desc.qid]){
+    attempt.charged[desc.qid] = true;
+    state.points = Math.max(0, state.points - 5);
+  }
+  saveState();
+  renderHUD();
+  showClue(desc);
+}
+function showClue(desc){
+  const fb = $("#q-feedback");
+  let h = "<div class=\"cluebox\"><div class=\"ct\">🍾 漂流瓶漂来了！</div><div class=\"cx\">线索：" + esc(desc.hint) + "</div>";
+  if(TYPING_KINDS.indexOf(desc.kind) > -1 && attempt.wrongs[desc.qid] >= 2){
+    h += "<div class=\"scaffold\">还是想不起来？看脚手架：<b>" + esc(scaffoldOf(desc.answer)) + "</b></div>";
+  }
+  h += "<p class=\"sub\" style=\"margin:8px 0 0;\">打开过漂流瓶（−5 里程），本关最高 ★★——没关系，学到就是赚到。</p>";
+  if(Q.opts) h += "<div class=\"btnrow\"><button class=\"btn\" id=\"q-retry\">再试一次</button></div>";
+  h += "</div>";
+  fb.innerHTML = h;
+  fb.className = "feedback show";
+  if(Q.opts){
+    $("#q-retry").addEventListener("click", function(){
+      fb.className = "feedback";
+      fb.innerHTML = "";
+    });
+  }
+}
+function awardPoints(qid, base, firstClean){
+  /* returns points gained; 0 when this question was already awarded in this save */
+  if(state.awarded.indexOf(qid) > -1) return 0;
+  state.awarded.push(qid);
+  let gained = base;
+  const msgs = [];
+  if(firstClean){ gained += 5; msgs.push("首答对 +5"); }
+  state.streak++;
+  if(state.streak > state.bestStreak) state.bestStreak = state.streak;
+  if(state.streak % 3 === 0){ gained += 5; msgs.push("顺风连对 🔥 +5"); }
+  state.points += gained;
+  return { gained:gained, msgs:msgs };
+}
+function correctFlow(){
+  Q.done = true;
+  const L = DATA.levels[Q.k - 1];
+  const desc = Q.desc;
+  const firstClean = !attempt.wrongs[desc.qid];
+  const res = awardPoints(desc.qid, 10, firstClean);
+  if(res) noteCorrect();
+  const gained = res ? res.gained : 0;
+  if(res) attempt.gained += gained;
+  saveState();
+  renderHUD();
+  const last = Q.idx === 4;
+  let extra = "";
+  if(desc.kind === "dict"){
+    extra = "<div style=\"margin-top:8px;\">答案就是：<b>" + esc(L.word) + "</b> " + esc(L.ipa) + " —— " + esc(L.den) + "</div>";
+  }
+  const fb = $("#q-feedback");
+  fb.innerHTML = "<div class=\"okbar\">✓ 答对了！" +
+    (res ? " 本题 +" + gained + " 里程" + (res.msgs.length ? "（" + res.msgs.join(" · ") + "）" : "") : "（本题里程已领取过，重玩不再重复发）") +
+    extra +
+    "<div class=\"btnrow\"><button class=\"btn\" id=\"q-next\">" + (last ? "查看过关成绩 →" : "下一题 →") + "</button></div></div>";
+  fb.className = "feedback show";
+  $("#q-next").addEventListener("click", function(){
+    if(last) finishLevel(Q.k); else openQuestion(Q.k, Q.idx + 1);
+  });
+}
+function finishLevel(k){
+  const stars = attempt.clueUsed ? 2 : 3;
+  if(!state.stars[k] || stars > state.stars[k]) state.stars[k] = stars;
+  if(attempt.totalWrongs === 0 && state.perfect.indexOf(k) === -1) state.perfect.push(k);
+  saveState();
+  checkBadges();
+  const L = DATA.levels[k - 1];
+  const d = blobPath(170, 92, 128, 60, L.k * 77 + 13);
+  let h = "<svg class=\"wordblob\" width=\"340\" height=\"184\" viewBox=\"0 0 340 184\"><path d=\"" + d + "\" fill=\"" + L.deep + "\" stroke=\"#D9C9A3\" stroke-width=\"5\"/></svg>";
+  h += "<h2 style=\"margin-top:2px;\">过关！🎉</h2>";
+  h += "<p><b>" + esc(L.word) + "</b> 已经收入航海图。</p>";
+  h += "<div class=\"bigstars\">" + "★".repeat(stars) + "<span class=\"off\">" + "★".repeat(3 - stars) + "</span></div>";
+  h += "<p class=\"sub\">" + (stars === 3 ? "全程没打开漂流瓶——三星过关！" : "打开过漂流瓶——两星过关。再来一次，不看线索就能拿三星。") + "</p>";
+  h += "<p>本关里程 +" + attempt.gained + " · 航程进度：已抵达 " + clearedCount() + " / 10 座岛 · 共 " + totalStars() + " 颗星 · 总里程 " + state.points + "</p>";
+  h += "<p class=\"sub\" style=\"margin-top:12px;\">⛵ " + esc(TEASERS[k - 1]) + "</p>";
+  $("#clear-card").innerHTML = h;
+  const nb = $("#btn-clear-next");
+  if(k < 10){
+    nb.textContent = "下一关 →";
+    nb.onclick = function(){ openGate(k + 1); };
+  } else if(state.stormPassed){
+    nb.textContent = "进入 Boss 关 →";
+    nb.onclick = startBoss;
+  } else {
+    nb.textContent = "挑战风暴海域 →";
+    nb.onclick = startStorm;
+  }
+  show("clear");
+}
+
+/* ---------------- boss ---------------- */
+let B = null;
+function startBoss(){
+  if(!allCleared()){ gotoMap(); return; }
+  if(!state.stormPassed){ startStorm(); return; }
+  B = { idx:0, opts:null, wrongs:{}, done:false };
+  renderBoss();
+  show("boss");
+}
+function renderBoss(){
+  const b = DATA.boss[B.idx];
+  B.opts = shuffle(b.options.map(function(o){ return { text:o.text, correct:o.correct }; }));
+  B.done = false;
+  $("#boss-progress").textContent = "第 " + (B.idx + 1) + " / 5 句";
+  $("#boss-sentence").innerHTML = esc(b.pre) + "<span class=\"fillblank\">？</span>" + esc(b.post);
+  const box = $("#boss-opts");
+  box.innerHTML = "";
+  B.opts.forEach(function(o, i){
+    const btn = document.createElement("button");
+    btn.className = "opt";
+    btn.textContent = o.text;
+    btn.addEventListener("click", function(){ pickBoss(i, btn); });
+    box.appendChild(btn);
+  });
+  const fb = $("#boss-feedback");
+  fb.className = "feedback";
+  fb.innerHTML = "";
+}
+function storySoFarHTML(){
+  const targets = DATA.boss.map(function(b){ return b.word; });
+  let bi = 0;
+  let h = "";
+  for(const seg of DATA.storySegments){
+    if(seg.b && bi < targets.length && seg.t === targets[bi]){
+      const j = bi; bi++;
+      if(j < B.idx) h += "<b>" + esc(seg.t) + "</b>";
+      else h += "<span class=\"fillblank\">＿＿</span>";
+    } else if(seg.b){
+      h += "<b>" + esc(seg.t) + "</b>";
+    } else {
+      h += esc(seg.t);
+    }
+  }
+  return h;
+}
+function pickBoss(i, btn){
+  if(B.done) return;
+  const o = B.opts[i];
+  const fb = $("#boss-feedback");
+  const qid = DATA.boss[B.idx].qid;
+  if(o.correct){
+    B.done = true;
+    btn.classList.add("right");
+    document.querySelectorAll("#boss-opts .opt").forEach(function(b){ b.disabled = true; });
+    const firstClean = !B.wrongs[qid];
+    const res = awardPoints(qid, 15, firstClean);
+  if(res) noteCorrect();
+    const gained = res ? res.gained : 0;
+    saveState();
+    renderHUD();
+    B.idx++;
+    const last = B.idx >= DATA.boss.length;
+    fb.innerHTML = "<div class=\"okbar\">✓ 填对了！" +
+      (res ? " 本题 +" + gained + " 里程" + (res.msgs.length ? "（" + res.msgs.join(" · ") + "）" : "") : "（本题里程已领取过）") +
+      (last ? " 故事完整了！" : "") +
+      "<div class=\"btnrow\"><button class=\"btn\" id=\"boss-next\">" + (last ? "查看通关证书 🏆" : "下一句 →") + "</button></div></div>";
+    fb.className = "feedback show";
+    $("#boss-next").addEventListener("click", function(){
+      if(last){
+        state.bossDone = true;
+        saveState();
+        checkBadges();
+        renderVictory();
+        show("victory");
+      } else {
+        renderBoss();
+      }
+    });
+  } else {
+    B.wrongs[qid] = (B.wrongs[qid] || 0) + 1;
+    if(state.everWrong.indexOf(qid) === -1) state.everWrong.push(qid);
+    state.streak = 0;
+    saveState();
+    renderHUD();
+    btn.classList.add("wrong");
+    btn.disabled = true;
+    fb.innerHTML = "<div class=\"storybox\"><div style=\"font-weight:800; margin-bottom:6px;\">🌊 海风把这一句吹乱了。看看故事的前文，再试一次：</div><div>" + storySoFarHTML() + "</div><div class=\"btnrow\"><button class=\"btn\" id=\"boss-retry\">再试一次</button></div></div>";
+    fb.className = "feedback show";
+    $("#boss-retry").addEventListener("click", function(){
+      fb.className = "feedback";
+      fb.innerHTML = "";
+    });
+  }
+}
+
+/* ---------------- matching mode ---------------- */
+let M = null;
+function stopMatchTimer(){ if(M && M.timer){ clearInterval(M.timer); M.timer = null; } }
+function startMatch(){
+  stopMatchTimer();
+  const pairs = DATA.levels.map(function(L){ return { k:L.k, word:L.word, den:L.den }; });
+  M = { words: shuffle(pairs.slice()), defs: shuffle(pairs.slice()), sel:null, matched:{},
+        start: Date.now(), earned:0, done:false, timer:null };
+  renderMatch();
+  show("match");
+  M.timer = setInterval(updateMatchTime, 500);
+}
+function updateMatchTime(){
+  const el = $("#match-time");
+  if(el && M && !M.done) el.textContent = fmtTime(Math.floor((Date.now() - M.start) / 1000));
+}
+function renderMatch(){
+  $("#match-progress").textContent = "已配对 0 / 10";
+  const wc = $("#match-words"), dc = $("#match-defs");
+  wc.innerHTML = "";
+  dc.innerHTML = "";
+  M.words.forEach(function(p){
+    const b = document.createElement("button");
+    b.className = "mcard mw";
+    b.textContent = p.word;
+    b.setAttribute("data-k", String(p.k));
+    b.addEventListener("click", function(){ tapMatchWord(p.k, b); });
+    wc.appendChild(b);
+  });
+  M.defs.forEach(function(p){
+    const b = document.createElement("button");
+    b.className = "mcard md";
+    b.textContent = p.den;
+    b.setAttribute("data-k", String(p.k));
+    b.addEventListener("click", function(){ tapMatchDef(p.k, b); });
+    dc.appendChild(b);
+  });
+  const fb = $("#match-feedback");
+  fb.className = "feedback";
+  fb.innerHTML = "";
+  updateMatchTime();
+}
+function tapMatchWord(k, btn){
+  if(!M || M.done || M.matched[k]) return;
+  M.sel = k;
+  document.querySelectorAll("#match-words .mcard").forEach(function(b){ b.classList.remove("sel"); });
+  btn.classList.add("sel");
+}
+function tapMatchDef(k, btn){
+  if(!M || M.done || M.matched[k] || M.sel === null) return;
+  if(M.sel === k){
+    M.matched[k] = true;
+    document.querySelectorAll("#match-words .mcard").forEach(function(b){
+      if(parseInt(b.getAttribute("data-k"), 10) === k){ b.classList.add("locked"); b.classList.remove("sel"); b.disabled = true; }
+    });
+    btn.classList.add("locked");
+    btn.disabled = true;
+    M.sel = null;
+    const id = "M:" + DATA.levels[k - 1].word;
+    if(state.awarded.indexOf(id) === -1){
+      state.awarded.push(id);
+      state.points += 2;
+      M.earned += 2;
+    }
+    saveState();
+    renderHUD();
+    const n = Object.keys(M.matched).length;
+    $("#match-progress").textContent = "已配对 " + n + " / 10";
+    if(n === 10) finishMatch();
+  } else {
+    btn.classList.add("shake");
+    setTimeout(function(){ btn.classList.remove("shake"); }, 450);
+  }
+}
+function finishMatch(){
+  M.done = true;
+  stopMatchTimer();
+  const secs = Math.floor((Date.now() - M.start) / 1000);
+  let bonus = 0;
+  if(state.awarded.indexOf("M:done") === -1){
+    state.awarded.push("M:done");
+    bonus = 10;
+    state.points += 10;
+    M.earned += 10;
+  }
+  if(state.matchBest === null || secs < state.matchBest) state.matchBest = secs;
+  saveState();
+  checkBadges();
+  renderHUD();
+  $("#match-time").textContent = fmtTime(secs);
+  const fb = $("#match-feedback");
+  fb.innerHTML = "<div class=\"okbar\">🎉 全部配对成功！用时 " + fmtTime(secs) + " · 最佳 " + fmtTime(state.matchBest) +
+    "<br>本轮获得 +" + M.earned + " 里程" + (bonus ? "（含完成奖励 +10）" : "（里程已领取过）") +
+    "<div class=\"btnrow\"><button class=\"btn\" id=\"match-again\">再来一轮</button><button class=\"btn ghost\" id=\"match-tomap\">回地图</button></div></div>";
+  fb.className = "feedback show";
+  $("#match-again").addEventListener("click", startMatch);
+  $("#match-tomap").addEventListener("click", gotoMap);
+}
+
+/* ---------------- victory & certificate ---------------- */
+function renderVictory(){
+  const total = totalStars();
+  let starsRow = "";
+  const full = Math.round(total / 3);
+  for(let i = 0; i < 10; i++) starsRow += (i < full ? "★" : "<span class=\"off\">★</span>");
+  $("#victory-stars").innerHTML = starsRow;
+  $("#victory-score").textContent = "总星数：" + total + " / 30 颗星 · 总里程：" + state.points + " · 段位：" + rankFor(state.points);
+  $("#victory-chips").innerHTML = DATA.levels.map(function(L){
+    return "<span class=\"chip\" style=\"background:" + L.land + ";\">" + esc(L.word) + " <span class=\"ck\">✓</span></span>";
+  }).join("");
+  $("#victory-story").innerHTML = DATA.storySegments.map(function(seg){
+    return seg.b ? "<b>" + esc(seg.t) + "</b>" : esc(seg.t);
+  }).join("");
+  renderCert();
+}
+function renderCert(){
+  checkBadges();
+  const name = state.certName || "小航海家";
+  const d = new Date();
+  const dateStr = d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日";
+  const earned = BADGES.filter(function(b){ return state.badges.indexOf(b.id) > -1; });
+  const badgeHtml = earned.length
+    ? earned.map(function(b){ return "<span class=\"certbadge\">" + b.icon + " " + b.name + "</span>"; }).join("")
+    : "（暂无徽章）";
+  $("#cert-body").innerHTML =
+    "<div class=\"cert-title\">🏅 通关证书</div>" +
+    "<div class=\"cert-name\">" + esc(name) + "</div>" +
+    "<div class=\"cert-line\">完成「词汇大航海 · Word Voyage」全部航程</div>" +
+    "<div class=\"cert-line\">段位：<b>" + esc(rankFor(state.points)) + "</b> · 里程：<b>" + state.points + "</b> · 星级：<b>" + totalStars() + " / 30</b></div>" +
+    "<div class=\"cert-line\">混合考试（风暴海域）：<b>" + (state.stormBest === null ? "—" : state.stormBest) + " / 15</b> · 连续航行：<b>" + streakInfo().current + "</b> 天</div>" +
+    "<div class=\"cert-badges\">" + badgeHtml + "</div>" +
+    "<div class=\"cert-line sub\">" + dateStr + "</div>" +
+    "<div class=\"cert-line\" style=\"margin-top:10px;\">📸 截图保存证书，交给老师看看吧！</div>";
+  const inp = $("#cert-name");
+  if(inp) inp.value = state.certName || "";
+}
+$("#cert-save").addEventListener("click", function(){
+  const v = ($("#cert-name").value || "").trim();
+  state.certName = v;
+  saveState();
+  renderCert();
+});
+$("#btn-again").addEventListener("click", function(){
+  state = freshState();
+  saveState();
+  renderStart();
+  show("start");
+});
+
+
+/* ---------------- WORDS table (generator source; verified content table) ---------------- */
+const WORDS = [
+  { word:"apathetic", syn:["uninterested", "unconcerned", "indifferent"], ant:["enthusiastic", "concerned", "passionate"],
+    col:["be apathetic about/towards something", "an apathetic response"], forms:["apathy", "apathetically"],
+    exForm:"apathetic", exPre:"People must stop being ", exPost:" about the environment.", exCn:"人们必须不再对环境漠不关心。",
+    formDis:["apathy", "apathetically", "inspiration"] },
+  { word:"inspire", syn:["motivate", "encourage", "stimulate"], ant:["discourage", "demotivate"],
+    col:["inspire somebody to do something", "inspire confidence/hope", "be inspired by"], forms:["inspiration", "inspiring", "inspirational"],
+    exForm:"inspired", exPre:"Her speech ", exPost:" us to take action on climate change.", exCn:"她的演讲激励我们为应对气候变化采取行动。",
+    formDis:["inspiration", "inspiring", "inspire"] },
+  { word:"motivation", syn:["drive", "incentive", "enthusiasm"], ant:["apathy", "indifference"],
+    col:["have/lose motivation", "motivation to do something", "boost motivation", "a lack of motivation"], forms:["motivate", "motivated", "motivational"],
+    exForm:"motivation", exPre:"Lack of sleep can reduce students' ", exPost:" to learn.", exCn:"睡眠不足会降低学生学习的积极性。",
+    formDis:["motivate", "motivated", "motivational"] },
+  { word:"perceive", syn:["notice", "regard", "detect"], ant:["overlook", "miss"],
+    col:["perceive something as something", "be perceived to be", "perceive a difference/a threat"], forms:["perception", "perceptive", "perceived"],
+    exForm:"perceive", exPre:"Many people ", exPost:" conservation as someone else's job.", exCn:"许多人认为环境保护是别人的事。",
+    formDis:["perception", "perceptive", "inspiration"] },
+  { word:"sacrifice", syn:["give up", "surrender", "offering"], ant:["keep", "hold on to"],
+    col:["make a sacrifice", "sacrifice something for somebody/something", "sacrifice your time/health"], forms:["sacrificial"],
+    exForm:"sacrificed", exPre:"She ", exPost:" her weekends to care for her parents.", exCn:"她牺牲了自己的周末时间来照顾父母。",
+    formDis:["sacrificial", "sacrifice", "inspiration"] },
+  { word:"capacity", syn:["ability", "capability"], ant:["inability", "incapacity"],
+    col:["have the capacity to do something", "at full capacity", "a capacity of 50,000", "learning capacity"], forms:["incapacity", "capacities"],
+    exForm:"capacity", exPre:"The stadium has a ", exPost:" of 50,000 people.", exCn:"这座体育场可容纳五万人。",
+    formDis:["incapacity", "capacities", "perception"] },
+  { word:"conservation", syn:["protection", "preservation"], ant:["destruction", "neglect"],
+    col:["nature/wildlife conservation", "the conservation of energy/water", "a conservation area"], forms:["conserve", "conservationist"],
+    exForm:"conservation", exPre:"Water ", exPost:" is essential in dry regions.", exCn:"在干旱地区，节约用水至关重要。",
+    formDis:["conserve", "conservationist", "incapacity"] },
+  { word:"fatigue", syn:["tiredness", "exhaustion", "weariness"], ant:["energy", "alertness"],
+    col:["suffer from fatigue", "mental/physical fatigue", "overcome fatigue"], forms:["fatigued", "fatiguing"],
+    exForm:"fatigue", exPre:"Long hours at the desk caused serious mental ", exPost:".", exCn:"长时间伏案工作导致了严重的精神疲劳。",
+    formDis:["fatigued", "fatiguing", "passionate"] },
+  { word:"passion", syn:["enthusiasm", "devotion", "love"], ant:["apathy", "indifference", "boredom"],
+    col:["have a passion for something", "with passion", "pursue your passion"], forms:["passionate", "passionately"],
+    exForm:"passion", exPre:"His ", exPost:" for music began when he was five.", exCn:"他对音乐的热爱始于五岁。",
+    formDis:["passionate", "passionately", "motivated"] },
+  { word:"resources", syn:["assets", "supplies", "materials"], ant:[],
+    col:["natural resources", "human resources", "make use of resources", "limited resources"], forms:["resource", "resourceful"],
+    exForm:"resources", exPre:"The school has limited ", exPost:" for sports programmes.", exCn:"学校用于体育项目的资源有限。",
+    formDis:["resource", "resourceful", "perception"] }
+];
+const DIMS = ["meaning", "collocation", "forms", "spelling", "usage"];
+const DIM_NAMES = { meaning:"意思", collocation:"搭配", forms:"词形", spelling:"拼写", usage:"例句用法" };
+const TEASERS = [
+  "下一岛 inspire：玛雅老师的一次演讲，能点燃一整间教室吗？",
+  "下一岛 motivation：睡个好觉，干劲真的会回来吗？",
+  "下一岛 perceive：同一件事，为什么你看是机会、他看是麻烦？",
+  "下一岛 sacrifice：为了更重要的事，你愿意放下什么？",
+  "下一岛 capacity：一座体育场，到底能装下多少人？",
+  "下一岛 conservation：干旱的村庄，是怎样把水留下来的？",
+  "下一岛 fatigue：顶着疲劳清理河岸，到底是什么感觉？",
+  "下一岛 passion：五岁时爱上的那件事，你现在还爱吗？",
+  "下一岛 resources：学校操场的器材，为什么总是不够用？",
+  "十座岛集齐了——前方就是风暴海域：15 道大混考，十个词一起上，你准备好了吗？"
+];
+
+/* ---------------- generator helpers ---------------- */
+function levelOf(word){ return DATA.levels.filter(function(L){ return L.word === word; })[0]; }
+function wByWord(word){ return WORDS.filter(function(W){ return W.word === word; })[0]; }
+function othersOf(W){ return WORDS.filter(function(X){ return X.word !== W.word; }); }
+function uniqArr(a){ const seen = {}, out = []; a.forEach(function(x){ if(!seen[x]){ seen[x] = 1; out.push(x); } }); return out; }
+function unionOthers(W, field){ return uniqArr(othersOf(W).reduce(function(acc, X){ return acc.concat(X[field]); }, [])); }
+function pickDistinct(pool, n, exclude){
+  const ex = exclude || [];
+  const cand = shuffle(uniqArr(pool).filter(function(x){ return ex.indexOf(x) === -1; }));
+  return cand.slice(0, n);
+}
+function tokensOf(W){
+  return uniqArr([W.word, W.exForm].concat(W.forms)).sort(function(a, b){ return b.length - a.length; });
+}
+function splitCollocation(W, colStr){
+  const toks = tokensOf(W);
+  for(let i = 0; i < toks.length; i++){
+    const t = toks[i];
+    let from = 0;
+    while(from <= colStr.length - t.length){
+      const idx = colStr.indexOf(t, from);
+      if(idx === -1) break;
+      const beforeOk = idx === 0 || colStr.charAt(idx - 1) === " ";
+      const afterOk = idx + t.length === colStr.length || colStr.charAt(idx + t.length) === " ";
+      if(beforeOk && afterOk) return { pre: colStr.slice(0, idx), token: t, post: colStr.slice(idx + t.length) };
+      from = idx + 1;
+    }
+  }
+  return null;
+}
+/* story spans: one per bold segment, pre/post = surrounding story text */
+const STORY_SPANS = (function(){
+  const spans = [];
+  DATA.storySegments.forEach(function(seg, i){
+    if(!seg.b) return;
+    let pre = "", post = "";
+    DATA.storySegments.forEach(function(s2, j){ if(j < i) pre += s2.t; else if(j > i) post += s2.t; });
+    spans.push({ token: seg.t, pre: pre, post: post });
+  });
+  return spans;
+})();
+const SPAN_LEMMA = { apathetic:"apathetic", conservation:"conservation", passion:"passion", inspire:"inspire",
+  resources:"resources", perceive:"perceive", capacity:"capacity", motivation:"motivation",
+  sacrificed:"sacrifice", sacrifices:"sacrifice", fatigue:"fatigue" };
+function storySpanFor(word){
+  for(let i = 0; i < STORY_SPANS.length; i++){
+    if(SPAN_LEMMA[STORY_SPANS[i].token.toLowerCase()] === word) return STORY_SPANS[i];
+  }
+  return null;
+}
+/* distractor pools (shared by the generator and the audit) */
+function synDistractorPool(W){ return unionOthers(W, "syn").filter(function(x){ return W.syn.indexOf(x) === -1; }); }
+function antDistractorPool(W){ return unionOthers(W, "ant").filter(function(x){ return W.ant.indexOf(x) === -1; }); }
+function colDistractorPool(W){ return unionOthers(W, "col").filter(function(x){ return W.col.indexOf(x) === -1; }); }
+function wordDistractorPool(W){ return othersOf(W).map(function(X){ return X.word; }); }
+function denDistractorPool(W){ return othersOf(W).map(function(X){ return levelOf(X.word).den; }); }
+function storyDistractorPool(span){ return uniqArr(STORY_SPANS.map(function(s){ return s.token; })).filter(function(t){ return t !== span.token; }); }
+function letterPool(W){
+  return "abcdefghijklmnopqrstuvwxyz".split("").filter(function(c){ return W.word.indexOf(c) === -1; });
+}
+
+/* ---------------- question generator (templates per dimension) ---------------- */
+const GEN_TEMPLATES = {
+  meaning: ["defWord", "wordDef", "syn", "ant"],
+  collocation: ["collMCQ", "frameMCQ", "collType"],
+  forms: ["formMCQ"],
+  spelling: ["spell", "dict", "tiles"],
+  usage: ["exCloze", "storyMCQ"]
+};
+function genQuestion(mode, W, dim, v){
+  const L = levelOf(W.word);
+  let tpl = GEN_TEMPLATES[dim][v % GEN_TEMPLATES[dim].length];
+  if(dim === "meaning" && tpl === "ant" && !W.ant.length) tpl = "syn";
+  const qid = mode + "|" + W.word + "|" + dim + "|" + tpl;
+  function mcq(typeName, prompt, correctText, pool){
+    const ds = pickDistinct(pool, 3, [correctText]);
+    return { qid: qid, kind: "mcq", typeName: typeName, prompt: prompt,
+             options: [{ text: correctText, correct: true }].concat(ds.map(function(t){ return { text: t, correct: false }; })),
+             hint: "", word: W.word, dim: dim };
+  }
+  let d = null;
+  if(dim === "meaning"){
+    if(tpl === "defWord"){
+      d = mcq("看定义选词", { kind:"text", lines:[L.den, L.dcn], ask:"这个释义，是哪个词？" }, W.word, wordDistractorPool(W));
+      d.hint = "它的首字母是 " + W.word.charAt(0) + "，一共 " + W.word.length + " 个字母。回想一下玛雅的故事，它出现过。";
+    } else if(tpl === "wordDef"){
+      d = mcq("选释义", { kind:"e", lines:[W.word + "  " + L.ipa, "选出它的英文释义："] }, L.den, denDistractorPool(W));
+      d.type = "E";
+      d.hint = "它的中文意思是：" + L.dcn;
+    } else if(tpl === "syn"){
+      const correct = W.syn[v % W.syn.length];
+      d = mcq("选同义词", { kind:"e", lines:[W.word + "  " + L.ipa, "选出它的同义词："] }, correct, synDistractorPool(W));
+      d.type = "E";
+      d.hint = "它在词表里的同义词有：" + W.syn.join("、") + "。";
+    } else {
+      const correct = W.ant[v % W.ant.length];
+      d = mcq("选反义词", { kind:"e", lines:[W.word + "  " + L.ipa, "选出它的反义词："] }, correct, antDistractorPool(W));
+      d.type = "E";
+      d.hint = "它在词表里的反义词是：" + W.ant.join(" / ") + "。";
+    }
+  } else if(dim === "collocation"){
+    if(tpl === "collMCQ"){
+      const correct = W.col[v % W.col.length];
+      d = mcq("搭配选择", { kind:"text", lines:["Which collocation goes with “" + W.word + "”?", "哪个搭配属于这个词？"], ask:"" }, correct, colDistractorPool(W));
+      const other = W.col.filter(function(c){ return c !== correct; })[0];
+      d.hint = "先排除带其他关卡词的搭配；它自己的搭配里还有：" + other + "。";
+    } else {
+      const frames = W.col.map(function(c){ return { col: c, sp: splitCollocation(W, c) }; }).filter(function(f){ return f.sp; });
+      if(tpl === "frameMCQ"){
+        const base = frames.filter(function(f){ return f.sp.token === W.word; });
+        const f = base[v % base.length];
+        d = mcq("搭配完成", { kind:"frame", pre: f.sp.pre, post: f.sp.post }, W.word, wordDistractorPool(W));
+        d.kind = "collFrame";
+        d.hint = "这个搭配出自它自己的搭配表——完整的搭配是：" + f.col.replace(W.word, "＿＿") + "，空格里就是本词。";
+      } else {
+        const f = frames[v % frames.length];
+        d = { qid: qid, kind: "collType", typeName: "搭配打字",
+              prompt: { kind:"frame", pre: f.sp.pre, post: f.sp.post }, answer: f.sp.token,
+              hint: "它自己的搭配里有这一条——把空格里的词打出来（首字母 " + f.sp.token.charAt(0) + "）。",
+              word: W.word, dim: dim };
+      }
+    }
+  } else if(dim === "forms"){
+    d = { qid: qid, kind: "formMCQ", typeName: "词形选择",
+          prompt: { kind:"form", pre: W.exPre, post: W.exPost, cn: W.exCn },
+          options: [{ text: W.exForm, correct: true }].concat(W.formDis.map(function(t){ return { text: t, correct: false }; })),
+          hint: "这个词的词形家族：" + [W.word].concat(W.forms).join(" / ") + "——选最适合这个空格的那个。",
+          word: W.word, dim: dim };
+  } else if(dim === "spelling"){
+    if(tpl === "spell"){
+      d = { qid: qid, kind: "spell", typeName: "拼写挑战", prompt: { kind:"spell" }, answer: W.word,
+            hint: "首字母是 " + W.word.charAt(0) + "，一共 " + W.word.length + " 个字母。中文意思：" + L.dcn, word: W.word, dim: dim };
+    } else if(tpl === "dict"){
+      d = { qid: qid, kind: "dict", typeName: "听写挑战", prompt: { kind:"dict" }, answer: W.word,
+            hint: "它的中文意思是：" + L.dcn + "首字母是 " + W.word.charAt(0) + "，一共 " + W.word.length + " 个字母。", word: W.word, dim: dim };
+    } else {
+      const pool = letterPool(W);
+      const d1 = pool[(v * 3) % pool.length];
+      let d2 = pool[(v * 3 + 5) % pool.length];
+      if(d2 === d1) d2 = pool[(v * 3 + 6) % pool.length];
+      d = { qid: qid, kind: "tiles", typeName: "字母拼图", prompt: { kind:"tiles" }, answer: W.word, distractors: [d1, d2],
+            hint: "首字母是 " + W.word.charAt(0) + "、尾字母是 " + W.word.charAt(W.word.length - 1) + "，一共 " + W.word.length + " 个字母。", word: W.word, dim: dim };
+    }
+  } else if(dim === "usage"){
+    if(tpl === "exCloze"){
+      d = { qid: qid, kind: "clozeType", typeName: "例句填空 · 打字",
+            prompt: { kind:"cloze", pre: W.exPre, post: W.exPost, cn: W.exCn }, answer: W.exForm,
+            hint: "空格里的词，意思是：" + L.den + "（" + L.dcn + "）", word: W.word, dim: dim };
+    } else {
+      const span = storySpanFor(W.word);
+      d = mcq("故事填空", { kind:"story", pre: span.pre, post: span.post }, span.token, storyDistractorPool(span));
+      d.kind = "storyMCQ";
+      d.hint = "这句话出自玛雅和池塘的故事。这个词的意思是：" + L.den;
+    }
+  }
+  return d;
+}
+/* quiz set construction: distinct (word, dimension) pairs.
+   Sets are built with a FIXED-seed shuffle, so a set's composition (and its
+   question instance ids) is identical on every attempt — retries can refresh
+   the best score but can never farm new 里程. Presentation order is shuffled
+   separately in startQuiz. */
+function allCombos(pool){
+  const out = [];
+  pool.forEach(function(W){ DIMS.forEach(function(dim){ out.push({ W: W, dim: dim }); }); });
+  return out;
+}
+function seededShuffle(a, seed){
+  const r = rng(seed);
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(r() * (i + 1));
+    const t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function buildCheckpointSet(cp){ return seededShuffle(allCombos(WORDS.slice(0, cp * 3)), cp * 77 + 3).slice(0, 8); }
+function buildRetestSet(){
+  const pool = Object.keys(state.book).map(function(w){ return wByWord(w); }).filter(function(W){ return !!W; });
+  let seed = 99;
+  pool.forEach(function(W){ for(let i = 0; i < W.word.length; i++) seed += W.word.charCodeAt(i); });
+  return seededShuffle(allCombos(pool), seed).slice(0, 5);
+}
+function buildStormSet(){
+  const combos = seededShuffle(allCombos(WORDS), 4242);
+  const sel = [], dimCount = {}, wordCount = {};
+  for(let n = 0; n < combos.length && sel.length < 15; n++){
+    const c = combos[n];
+    if((dimCount[c.dim] || 0) >= 3) continue;
+    if((wordCount[c.W.word] || 0) >= 2) continue;
+    sel.push(c);
+    dimCount[c.dim] = (dimCount[c.dim] || 0) + 1;
+    wordCount[c.W.word] = (wordCount[c.W.word] || 0) + 1;
+  }
+  WORDS.forEach(function(W){
+    if(wordCount[W.word]) return;
+    for(let i = 0; i < sel.length; i++){
+      const c = sel[i];
+      if(wordCount[c.W.word] >= 2 && !sel.some(function(p){ return p.W === W && p.dim === c.dim; })){
+        wordCount[c.W.word]--;
+        sel[i] = { W: W, dim: c.dim };
+        wordCount[W.word] = 1;
+        break;
+      }
+    }
+  });
+  return sel;
+}
+
+/* ---------------- play dates, streaks, chests ---------------- */
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+}
+function dateAddStr(ds, n){
+  const p = ds.split("-");
+  const d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n));
+  return d.getUTCFullYear() + "-" + ("0" + (d.getUTCMonth() + 1)).slice(-2) + "-" + ("0" + d.getUTCDate()).slice(-2);
+}
+function notePlay(){
+  const t = todayStr();
+  if(state.playDates.indexOf(t) === -1){ state.playDates.push(t); state.playDates.sort(); }
+}
+function ensureDay(){
+  const t = todayStr();
+  if(state.day.date !== t) state.day = { date: t, correct: 0, chests: 0 };
+}
+function noteCorrect(){
+  ensureDay();
+  state.day.correct++;
+  notePlay();
+  while(state.day.chests < Math.floor(state.day.correct / 10)){
+    state.day.chests++;
+    state.pendingChests++;
+  }
+}
+function streakInfo(){
+  const set = {};
+  state.playDates.forEach(function(d){ set[d] = true; });
+  const today = todayStr();
+  let anchor = null;
+  if(set[today]) anchor = today;
+  else if(set[dateAddStr(today, -1)]) anchor = dateAddStr(today, -1);
+  let cur = 0;
+  if(anchor){ let d = anchor; while(set[d]){ cur++; d = dateAddStr(d, -1); } }
+  return { current: cur, total: state.playDates.length, set: set, today: today };
+}
+function repairEligible(){
+  const today = todayStr(), y = dateAddStr(today, -1), yy = dateAddStr(today, -2);
+  const set = {};
+  state.playDates.forEach(function(d){ set[d] = true; });
+  return !!set[today] && !set[y] && !!set[yy] && state.points >= 30 && state.repairedDates.indexOf(y) === -1;
+}
+function repairStreak(){
+  if(!repairEligible()) return false;
+  const y = dateAddStr(todayStr(), -1);
+  state.points -= 30;
+  state.playDates.push(y);
+  state.playDates.sort();
+  state.repairedDates.push(y);
+  saveState();
+  return true;
+}
+function openChest(){
+  if(state.pendingChests <= 0) return null;
+  ensureDay();
+  state.pendingChests--;
+  const prefix = "chest:" + state.day.date + ":";
+  const n = state.chestAwarded.filter(function(id){ return id.indexOf(prefix) === 0; }).length + 1;
+  const award = 10 + Math.floor(Math.random() * 21);
+  state.chestAwarded.push(prefix + n);
+  state.points += award;
+  saveState();
+  renderHUD();
+  return award;
+}
+function recordWrongWord(word){
+  notePlay();
+  if(!word) return;
+  const b = state.book[word] || (state.book[word] = { wrongs: 0, retestStreak: 0 });
+  b.wrongs++;
+  b.retestStreak = 0;
+}
+function rankBarInner(){
+  const p = state.points;
+  let curT = 0, next = null;
+  for(let i = 0; i < RANKS.length; i++){
+    if(p >= RANKS[i][0]) curT = RANKS[i][0];
+    if(p < RANKS[i][0] && !next) next = RANKS[i];
+  }
+  if(!next) return "<p class=\"sub\" style=\"margin:8px 0 0;\">🏆 <b>传奇船长达成</b>——最高段位，里程 " + p + "。</p>";
+  const pct = Math.max(2, Math.round((p - curT) / (next[0] - curT) * 100));
+  return "<div class=\"rankbar\" style=\"margin-top:10px;\"><div style=\"width:" + pct + "%\"></div></div>" +
+    "<p class=\"sub\" style=\"margin:6px 0 0;\">距下一段位「" + next[1] + "」还差 <b>" + (next[0] - p) + "</b> 里程</p>";
+}
+function chestCardHTML(prefix){
+  return "<div class=\"card center\"><div style=\"font-size:20px; font-weight:800;\">🎁 海面漂来一个宝箱！</div>" +
+    "<p class=\"sub\" style=\"margin:6px 0;\">今天答对的题攒出了宝箱，打开有 10–30 里程惊喜。待打开宝箱 × " + state.pendingChests + "</p>" +
+    "<div id=\"chest-out-" + prefix + "\"></div>" +
+    "<div class=\"btnrow\"><button class=\"btn route\" id=\"btn-chest-" + prefix + "\">打开宝箱 🎁</button></div></div>";
+}
+function wireChest(prefix){
+  const b = $("#btn-chest-" + prefix);
+  if(!b) return;
+  b.addEventListener("click", function(){
+    const award = openChest();
+    const out = $("#chest-out-" + prefix);
+    if(award !== null && out) out.innerHTML = "<p style=\"font-weight:800;\">🎉 宝箱打开：+<b>" + award + "</b> 里程！总里程 " + state.points + "</p>";
+    if(state.pendingChests <= 0){ b.disabled = true; b.textContent = "宝箱开完啦"; }
+    renderStart();
+  });
+}
+
+/* ---------------- home & map extras ---------------- */
+function renderHomeExtras(){
+  const el = $("#start-extras");
+  if(!el) return;
+  const si = streakInfo();
+  const cpDone = [1, 2, 3].filter(function(c){ return state.cpBest[c] !== undefined; }).length;
+  let h = "<div class=\"card\"><div style=\"font-weight:800; margin-bottom:6px;\">🧭 航程总览</div>" +
+    "<div>岛屿 <b>" + clearedCount() + " / 10</b> · 混合驿站 <b>" + cpDone + " / 3</b> · 风暴海域 <b>" +
+    (state.stormPassed ? "已通过（最佳 " + state.stormBest + " / 15）" : (state.stormBest !== null ? "最佳 " + state.stormBest + " / 15" : (allCleared() ? "已解锁" : "未解锁"))) +
+    "</b></div>" + rankBarInner() + "</div>";
+  /* streak strip: last 7 days */
+  let cells = "";
+  for(let i = 6; i >= 0; i--){
+    const ds = dateAddStr(si.today, -i);
+    const on = !!si.set[ds];
+    cells += "<div class=\"daycell" + (on ? " on" : "") + (i === 0 ? " today" : "") + "\">" +
+      (+ds.slice(8)) + "日<br>" + (on ? "✓" : "·") + "</div>";
+  }
+  h += "<div class=\"card\"><div style=\"font-weight:800;\">🔥 连续航行 " + si.current + " 天 <span class=\"sub\" style=\"font-weight:400;\">· 共航行 " + si.total + " 天</span></div>" +
+    "<div class=\"daystrip\">" + cells + "</div>" +
+    (repairEligible()
+      ? "<p class=\"sub\" style=\"margin:4px 0;\">昨天漏了一天？可以用 30 里程补签，保住连续纪录。</p><div class=\"btnrow\"><button class=\"btn ghost\" id=\"btn-repair\">补签昨天（−30 里程）</button></div>"
+      : "<p class=\"sub\" style=\"margin:4px 0;\">每天来答几道题，连续天数就会长大。</p>") +
+    "</div>";
+  const bookWords = Object.keys(state.book);
+  if(bookWords.length){
+    h += "<div class=\"card center\"><div style=\"font-size:20px; font-weight:800;\">📒 今日重练 · 错题本</div>" +
+      "<p class=\"sub\" style=\"margin:6px 0;\">有 <b>" + bookWords.length + "</b> 个词在错题本里等你：<span class=\"en\">" + bookWords.map(esc).join(" · ") + "</span><br>专练错词，连续答对两次，它就毕业啦。</p>" +
+      "<div class=\"btnrow\"><button class=\"btn\" id=\"btn-home-retest\">开始今日重练 →</button></div></div>";
+  }
+  if(state.pendingChests > 0) h += chestCardHTML("home");
+  el.innerHTML = h;
+  const rb = $("#btn-repair");
+  if(rb) rb.addEventListener("click", function(){ if(repairStreak()){ renderHUD(); renderStart(); } });
+  const rt = $("#btn-home-retest");
+  if(rt) rt.addEventListener("click", startRetest);
+  wireChest("home");
+}
+function renderMapExtras(){
+  const el = $("#map-extras");
+  if(!el) return;
+  let h = "<div class=\"card\" style=\"margin-top:0;\"><div style=\"font-weight:800;\">🎖️ 段位进度 · " + esc(rankFor(state.points)) + "</div>" + rankBarInner() + "</div>";
+  if(state.pendingChests > 0) h += chestCardHTML("map");
+  el.innerHTML = h;
+  wireChest("map");
+}
+function renderStations(){
+  const el = $("#map-stations");
+  if(!el) return;
+  let h = "";
+  [1, 2, 3].forEach(function(cp){
+    const unlocked = !!state.stars[cp * 3];
+    const best = state.cpBest[cp];
+    h += "<div class=\"card center\"><div style=\"font-size:20px; font-weight:800;\">🏝️ 混合驿站 · 第 " + cp + " 站</div>" +
+      (unlocked
+        ? "<p class=\"sub\" style=\"margin:6px 0;\">前 " + (cp * 3) + " 个词打乱一起考，8 道题——位置不再给提示，全靠真本事。" + (best !== undefined ? "<br>最佳成绩：<b>" + best + " / 8</b>（首答对）" : "") + "</p><div class=\"btnrow\"><button class=\"btn\" data-cp=\"" + cp + "\">进入驿站 →</button></div>"
+        : "<p class=\"sub\" style=\"margin:6px 0;\">🔒 通过第 " + (cp * 3) + " 关后解锁：把学过的词打乱混考。</p>") +
+      "</div>";
+  });
+  const bookWords = Object.keys(state.book);
+  if(bookWords.length){
+    h += "<div class=\"card center\"><div style=\"font-size:20px; font-weight:800;\">📒 今日重练 · 错题本</div>" +
+      "<p class=\"sub\" style=\"margin:6px 0;\"><b>" + bookWords.length + "</b> 个错词在等你：<span class=\"en\">" + bookWords.map(esc).join(" · ") + "</span></p>" +
+      "<div class=\"btnrow\"><button class=\"btn\" id=\"btn-map-retest\">开始重练 →</button></div></div>";
+  }
+  el.innerHTML = h;
+  el.querySelectorAll("[data-cp]").forEach(function(b){
+    b.addEventListener("click", function(){ startCheckpoint(parseInt(b.getAttribute("data-cp"), 10)); });
+  });
+  const rt = $("#btn-map-retest");
+  if(rt) rt.addEventListener("click", startRetest);
+}
+
+/* ---------------- mixed quiz runner (checkpoints / storm / retest) ---------------- */
+let Z = null;
+function startQuiz(cfg){
+  Z = { mode: cfg.mode, cp: cfg.cp || 0, title: cfg.title, questions: shuffle(cfg.questions.slice()),
+        idx: 0, wrongs: {}, charged: {}, wrongWords: {}, correctFirst: 0, gained: 0,
+        removed: [], cur: null, done: false };
+  $("#qz-result").innerHTML = "";
+  $("#qz-card").style.display = "";
+  openQuizQuestion();
+  show("quiz");
+}
+function startCheckpoint(cp){
+  if(!state.stars[cp * 3]){ gotoMap(); return; }
+  const qs = buildCheckpointSet(cp).map(function(c, i){ return genQuestion("CP" + cp, c.W, c.dim, i); });
+  startQuiz({ mode: "CP" + cp, cp: cp, title: "🏝️ 混合驿站 · 第 " + cp + " 站", questions: qs });
+}
+function startStorm(){
+  if(!allCleared()){ gotoMap(); return; }
+  const qs = buildStormSet().map(function(c, i){ return genQuestion("ST", c.W, c.dim, i); });
+  startQuiz({ mode: "ST", title: "🌊 风暴海域 · 大混考", questions: qs });
+}
+function startRetest(){
+  if(!Object.keys(state.book).length){ gotoMap(); return; }
+  const qs = buildRetestSet().map(function(c, i){ return genQuestion("RT", c.W, c.dim, i); });
+  startQuiz({ mode: "RT", title: "📒 今日重练 · 错题本", questions: qs });
+}
+function quizPromptHTML(desc, L){
+  if(desc.kind === "storyMCQ"){
+    return "<div>" + esc(desc.prompt.pre) + blankSpan() + esc(desc.prompt.post) + "</div><div class=\"ask\">故事里，这里应该填哪个词？</div>";
+  }
+  return promptHTML(desc, L).replace("id=\"q-play\"", "id=\"qz-play\"");
+}
+function openQuizQuestion(){
+  const desc = Z.questions[Z.idx];
+  Z.cur = { desc: desc, done: false,
+            opts: desc.options ? shuffle(desc.options.map(function(o){ return { text: o.text, correct: o.correct }; })) : null,
+            tilesPlaced: [] };
+  renderQuizQuestion();
+}
+function renderQuizQuestion(){
+  const desc = Z.cur.desc;
+  const L = levelOf(desc.word);
+  $("#qz-title").textContent = Z.title;
+  const chip = $("#qz-chip");
+  chip.textContent = DIM_NAMES[desc.dim] + " · " + desc.typeName;
+  chip.style.background = L.accent;
+  $("#qz-progress").textContent = "第 " + (Z.idx + 1) + " / " + Z.questions.length + " 题";
+  $("#qz-prompt").innerHTML = quizPromptHTML(desc, L);
+  const qp = $("#qz-play");
+  if(qp) qp.addEventListener("click", function(){ playWord(desc.word); });
+  const optsBox = $("#qz-opts"), prodBox = $("#qz-prod");
+  if(Z.cur.opts){
+    optsBox.style.display = "";
+    prodBox.style.display = "none";
+    prodBox.innerHTML = "";
+    optsBox.innerHTML = "";
+    Z.cur.opts.forEach(function(o, i){
+      const b = document.createElement("button");
+      b.className = "opt";
+      b.textContent = o.text;
+      b.addEventListener("click", function(){ quizPick(i, b); });
+      optsBox.appendChild(b);
+    });
+  } else {
+    optsBox.style.display = "none";
+    optsBox.innerHTML = "";
+    prodBox.style.display = "";
+    renderQuizProd(desc);
+  }
+  const fb = $("#qz-feedback");
+  fb.className = "feedback";
+  fb.innerHTML = "";
+}
+function renderQuizProd(desc){
+  const box = $("#qz-prod");
+  if(desc.kind === "tiles"){
+    box.innerHTML = "<div class=\"azone\" id=\"qz-azone\">&nbsp;</div><div class=\"tiles\" id=\"qz-tiles\"></div><div class=\"btnrow\"><button class=\"btn ghost\" id=\"qz-clear\">清除重来</button></div>";
+    const letters = shuffle(desc.answer.split("").concat(desc.distractors));
+    letters.forEach(function(ch){
+      const b = document.createElement("button");
+      b.className = "tile";
+      b.textContent = ch;
+      b.setAttribute("data-ch", ch);
+      b.addEventListener("click", function(){ quizTapTile(b); });
+      $("#qz-tiles").appendChild(b);
+    });
+    $("#qz-clear").addEventListener("click", quizClearTiles);
+  } else {
+    box.innerHTML = "<div class=\"prodrow\"><input class=\"typeinput\" id=\"qz-input\" type=\"text\" autocomplete=\"off\" autocapitalize=\"none\" spellcheck=\"false\" placeholder=\"在这里输入答案\"><button class=\"btn\" id=\"qz-submit\">提交</button></div>";
+    $("#qz-submit").addEventListener("click", quizSubmitTyping);
+    $("#qz-input").addEventListener("keydown", function(e){ if(e.key === "Enter") quizSubmitTyping(); });
+  }
+}
+function quizTapTile(btn){
+  if(Z.cur.done || btn.disabled) return;
+  btn.disabled = true;
+  btn.classList.add("used");
+  Z.cur.tilesPlaced.push(btn);
+  $("#qz-azone").textContent = Z.cur.tilesPlaced.map(function(b){ return b.getAttribute("data-ch"); }).join("");
+  if(Z.cur.tilesPlaced.length === Z.cur.desc.answer.length){
+    const s = Z.cur.tilesPlaced.map(function(b){ return b.getAttribute("data-ch"); }).join("");
+    if(s === Z.cur.desc.answer) quizCorrect();
+    else { quizWrong(); quizClearTiles(); }
+  }
+}
+function quizClearTiles(){
+  if(!Z || !Z.cur) return;
+  Z.cur.tilesPlaced.forEach(function(b){ b.disabled = false; b.classList.remove("used"); });
+  Z.cur.tilesPlaced = [];
+  const az = $("#qz-azone");
+  if(az) az.innerHTML = "&nbsp;";
+}
+function quizSubmitTyping(){
+  if(!Z || Z.cur.done) return;
+  const inp = $("#qz-input");
+  const v = (inp.value || "").trim().toLowerCase();
+  if(!v) return;
+  if(v === Z.cur.desc.answer.toLowerCase()){
+    Z.cur.done = true;
+    inp.disabled = true;
+    const sb = $("#qz-submit");
+    if(sb) sb.disabled = true;
+    quizCorrect();
+  } else {
+    inp.classList.add("wrong");
+    quizWrong();
+  }
+}
+function quizPick(i, btn){
+  if(!Z || Z.cur.done) return;
+  const o = Z.cur.opts[i];
+  if(o.correct){
+    Z.cur.done = true;
+    btn.classList.add("right");
+    document.querySelectorAll("#qz-opts .opt").forEach(function(b){ b.disabled = true; });
+    quizCorrect();
+  } else {
+    btn.classList.add("wrong");
+    btn.disabled = true;
+    quizWrong();
+  }
+}
+function quizWrong(){
+  const desc = Z.cur.desc;
+  Z.wrongs[desc.qid] = (Z.wrongs[desc.qid] || 0) + 1;
+  Z.wrongWords[desc.word] = true;
+  if(state.everWrong.indexOf(desc.qid) === -1) state.everWrong.push(desc.qid);
+  state.streak = 0;
+  recordWrongWord(desc.word);
+  if(!Z.charged[desc.qid]){
+    Z.charged[desc.qid] = true;
+    state.points = Math.max(0, state.points - 5);
+  }
+  saveState();
+  renderHUD();
+  const fb = $("#qz-feedback");
+  let h = "<div class=\"cluebox\"><div class=\"ct\">✗ 还差一点！🍾 漂流瓶漂来了</div><div class=\"cx\">线索：" + esc(desc.hint) + "</div>";
+  if(TYPING_KINDS.indexOf(desc.kind) > -1 && Z.wrongs[desc.qid] >= 2){
+    h += "<div class=\"scaffold\">还是想不起来？看脚手架：<b>" + esc(scaffoldOf(desc.answer)) + "</b></div>";
+  }
+  h += "<p class=\"sub\" style=\"margin:8px 0 0;\">打开过漂流瓶（−5 里程）——没关系，学到就是赚到。</p>";
+  if(Z.cur.opts) h += "<div class=\"btnrow\"><button class=\"btn\" id=\"qz-retry\">再试一次</button></div>";
+  h += "</div>";
+  fb.innerHTML = h;
+  fb.className = "feedback show";
+  if(Z.cur.opts){
+    $("#qz-retry").addEventListener("click", function(){
+      fb.className = "feedback";
+      fb.innerHTML = "";
+    });
+  }
+}
+function quizCorrect(){
+  Z.cur.done = true;
+  const desc = Z.cur.desc;
+  const firstClean = !Z.wrongs[desc.qid];
+  if(firstClean) Z.correctFirst++;
+  const res = awardPoints(desc.qid, 10, firstClean);
+  const gained = res ? res.gained : 0;
+  if(res) Z.gained += gained;
+  if(res) noteCorrect();
+  if(Z.mode === "RT"){
+    const b = state.book[desc.word];
+    if(b && !Z.wrongWords[desc.word]){
+      b.retestStreak++;
+      if(b.retestStreak >= 2){
+        delete state.book[desc.word];
+        if(Z.removed.indexOf(desc.word) === -1) Z.removed.push(desc.word);
+      }
+    }
+  }
+  saveState();
+  renderHUD();
+  const last = Z.idx === Z.questions.length - 1;
+  const fb = $("#qz-feedback");
+  fb.innerHTML = "<div class=\"okbar\">✓ 答对了！" +
+    (res ? " 本题 +" + gained + " 里程" + (res.msgs.length ? "（" + res.msgs.join(" · ") + "）" : "") : "（本题里程已领取过，不再重复发）") +
+    "<div class=\"btnrow\"><button class=\"btn\" id=\"qz-next\">" + (last ? "查看成绩 →" : "下一题 →") + "</button></div></div>";
+  fb.className = "feedback show";
+  $("#qz-next").addEventListener("click", function(){
+    if(last) finishQuiz();
+    else { Z.idx++; openQuizQuestion(); }
+  });
+}
+function finishQuiz(){
+  const total = Z.questions.length;
+  const score = Z.correctFirst;
+  let title = "", body = "", extraBtn = "";
+  if(Z.mode === "ST"){
+    const prev = state.stormBest;
+    if(prev === null || score > prev) state.stormBest = score;
+    if(score >= 11){
+      state.stormPassed = true;
+      title = "🌊 风暴平息了！";
+      body = "大混考首答对 <b>" + score + " / 15</b>——故事 Boss 关已经解锁，去把五个词填回故事里！";
+      extraBtn = "<button class=\"btn route\" id=\"qz-toboss\">进入 Boss 关 →</button>";
+    } else {
+      title = "🌊 风浪还太大";
+      body = "大混考首答对 <b>" + score + " / 15</b>，答对 11 题才能通过。最佳成绩已记下（" + state.stormBest + " / 15），休息一下，再来挑战！";
+    }
+  } else if(Z.mode === "RT"){
+    title = "📒 重练完成！";
+    body = "本次首答对 <b>" + score + " / " + total + "</b> 题。" +
+      (Z.removed.length ? " 🎉 毕业的词：<span class=\"en\">" + Z.removed.map(esc).join(" · ") + "</span>（已离开错题本）" : "") +
+      (Object.keys(state.book).length ? " 错题本里还剩 <b>" + Object.keys(state.book).length + "</b> 个词，明天继续。" : " 错题本清空了，太棒了！");
+  } else {
+    const cp = Z.cp;
+    const prev = state.cpBest[cp];
+    const isRecord = prev === undefined || score > prev;
+    if(isRecord) state.cpBest[cp] = score;
+    title = "🏝️ 驿站抵达！";
+    body = "本轮首答对 <b>" + score + " / " + total + "</b> 题" + (isRecord ? "——新纪录！🎉" : "（最佳成绩 " + state.cpBest[cp] + " / " + total + "）") +
+      " 本轮里程 +" + Z.gained + "。混考没有位置提示，这个成绩是真本事。";
+  }
+  saveState();
+  checkBadges();
+  $("#qz-card").style.display = "none";
+  $("#qz-result").innerHTML = "<div class=\"card center\"><h2 style=\"margin-top:4px;\">" + title + "</h2><p>" + body + "</p>" +
+    "<p class=\"sub\">总里程 " + state.points + " · 段位 " + esc(rankFor(state.points)) + "</p>" +
+    "<div class=\"btnrow\">" + extraBtn + "<button class=\"btn\" id=\"qz-again\">再来一轮</button><button class=\"btn ghost\" id=\"qz-tomap\">回地图</button></div></div>";
+  const tb = $("#qz-toboss");
+  if(tb) tb.addEventListener("click", startBoss);
+  $("#qz-again").addEventListener("click", function(){
+    if(Z.mode === "ST") startStorm();
+    else if(Z.mode === "RT") startRetest();
+    else startCheckpoint(Z.cp);
+  });
+  $("#qz-tomap").addEventListener("click", gotoMap);
+  show("quiz");
+  renderHUD();
+}
+
+/* ---------------- init ---------------- */
+checkBadges();
+renderStart();
+renderHUD();
+show("start");
+
+</script>
+</body>
+</html>
